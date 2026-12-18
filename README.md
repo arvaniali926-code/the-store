@@ -1,23 +1,46 @@
-# فروشگاه لپ‌تاپ — مبنای مستندات
+# فروشگاه لپ‌تاپ — کاتالوگ آزمایشی Mission 4
 
-این repository فعلاً شامل اسناد محصول، اسناد طراحی و prototype است؛ **برنامهٔ وب/API یا قابلیت تجاری پیاده‌سازی‌شده ندارد**. Prototype موجود، نمونهٔ محلی طراحی با دادهٔ ساختگی است و نباید به‌عنوان محصول یا سامانهٔ production معرفی شود.
+این مخزن شامل اسناد محصول/طراحی و یک پیاده‌سازی محلیِ کاتالوگ به‌همراه حداقل پنل مدیر است. برنامه با Next.js، React، TypeScript، Tailwind، NestJS، Prisma و PostgreSQL طراحی شده است؛ مسیر دمو برای توسعه از PGlite محلی استفاده می‌کند.
 
-## مسیرها
+**تمام رکوردهای seed، قیمت‌ها، تصاویر، نام‌ها و حساب مدیر ساختگی‌اند.** انتشار یک رکورد فقط وضعیت کاتالوگ است و به‌هیچ‌وجه موجودی، امکان خرید یا رزرو را اعلام نمی‌کند. این Mission هیچ inventory، supplier، order، cart، customer، payment، shipping یا اتصال تجاری/بیرونی ندارد و آمادهٔ فروش یا production نیست.
 
-- [اسناد محصول و دامنه](docs/product/PRODUCT_REQUIREMENTS.md)
-- [اسناد طراحی و prototype](docs/design/FINAL_DESIGN_REVIEW.md)
-- [معماری و زیرساخت پیشنهادی](docs/architecture/README.md)
-- [تصمیم‌های فنی (ADR)](docs/architecture/adr/README.md)
-- [prototype تعاملی](docs/design/prototype/index.html) — فقط دادهٔ ساختگی، بدون backend، پرداخت یا سرویس بیرونی.
+## اجرای دمو
 
-## اجرای محلیِ prototype طراحی
+پیش‌نیاز: Node.js نسخهٔ 22.12 یا جدیدتر و npm. از ریشهٔ مخزن اجرا کنید:
 
-برای مشاهدهٔ فایل استاتیک prototype می‌توان از یک static server محلی استفاده کرد؛ این کار سرویس تجاری راه‌اندازی نمی‌کند. از پوشهٔ `docs/design/prototype/` آن را سرو کنید تا مسیرهای نسبی CSS و JavaScript کار کنند. هیچ دادهٔ واقعی وارد نکنید.
+```sh
+npm install --legacy-peer-deps
+npm run dev:demo
+```
 
-## زیرساخت محلیِ پیشنهادی
+فرمان دمو PGlite را در `.local/pglite` (نادیده‌گرفته‌شده توسط Git) اجرا می‌کند، migration را اعمال می‌کند، دادهٔ synthetic را seed می‌کند و API و وب‌سایت را بالا می‌آورد:
 
-فایل `compose.yaml` فقط یک PostgreSQL محلی و loopback-only برای کارهای آینده تعریف می‌کند. این مخزن هنوز برنامه، schema/migration یا اتصال آن به DB را ندارد. راهنمای دقیق، پیش‌نیازها و محدودیت‌ها در [معماری/توسعهٔ محلی](docs/architecture/local-development.md) است. رمز نمونهٔ `.env.example` فقط placeholder محلی است و به هیچ محیط مشترک یا واقعی تعلق ندارد.
+- وب‌سایت فارسی: `http://localhost:3000`
+- ورود/پنل مدیر: `http://localhost:3000/admin/login`
+- API: `http://localhost:3001/api/v1`
+- OpenAPI: `http://localhost:3001/api/docs`
 
-## وضعیت و محدودیت مأموریت
+حساب مدیر دمو:
 
-اسناد معماری، پیشنهاد و طرح هستند؛ انتخاب stack، میزبان، بودجه، ارائه‌دهنده‌های بیرونی و سیاست‌های تجاری/حقوقی با این repository یا scaffold تصویب نشده‌اند. هیچ پرداخت، پیامک، تأمین، ارسال، حساب مشتری، سفارش واقعی یا انتشار production فعال نیست. برای ادامهٔ پیاده‌سازی، مالک باید ابتدا اسناد و دروازهٔ مأموریت بعدی را بازبینی و صریحاً تأیید کند.
+- ایمیل: `catalog@example.test`
+- گذرواژهٔ پیش‌فرض محلی: `local-demo-change-me`
+
+برای تغییر مقدار پیش‌فرض، متغیر `DEMO_ADMIN_PASSWORD` را پیش از اجرای `npm run dev:demo` تنظیم کنید؛ seed حداقل ۱۲ نویسه می‌پذیرد. این گذرواژهٔ نمایشی فقط برای محیط محلی است و نباید در هیچ محیط مشترک، staging یا production استفاده شود. بستن runner با `Ctrl+C` سرویس‌ها را متوقف می‌کند؛ دادهٔ `.local/pglite` باقی می‌ماند.
+
+## اعتبارسنجی
+
+```sh
+npm run db:validate --workspace @the-store/api
+npm run db:generate --workspace @the-store/api
+npm run typecheck
+npm test
+npm run build
+```
+
+دموی PGlite برای smoke test و دادهٔ ساختگی است، نه جایگزین آزمون روی PostgreSQL استاندارد. SQL migration با runner محلی روی PGlite اجرا شده؛ مهاجرت روی PostgreSQL واقعی در این محیط تأیید نشده است. بررسی schema/generate در Prisma، typecheck، build و unit testها با موفقیت اجرا می‌شوند.
+
+## مرجع طراحی و تصمیم‌ها
+
+Prototype تعاملی Mission 2 در `docs/design/prototype/{index.html,app.js,styles.css}` مرجع بصری است و دست‌نخورده نگه داشته شده است. گزارش تصمیم‌ها و محدودیت‌های کاتالوگ در [بازبینی Mission 4](docs/architecture/mission-4-catalog-review.md) و راهنمای اجرای محلی در [توسعهٔ محلی](docs/architecture/local-development.md) قرار دارد.
+
+Taxonomy واقعی، vocabulary و provenance مشخصات، اعتبار انتشار، collision/redirect اسلاگ، حقوق/ذخیره‌سازی رسانه، نمایش مقدارهایی که به تومان کامل تقسیم نمی‌شوند، نقش‌ها و تأیید دومرحله‌ای، و محتوای واقعی کاتالوگ همچنان نیازمند تصمیم مالک‌اند. این پیاده‌سازی با دادهٔ synthetic این تصمیم‌ها را به‌جای مالک اتخاذ نمی‌کند.

@@ -1,54 +1,65 @@
-# توسعهٔ محلی و foundation
+# توسعهٔ محلی Mission 4
 
-- **وضعیت:** راهنمای scaffold محلی، نه محیط محصول کامل.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
-- **قید محیط مأموریت:** Docker و Docker Compose در sandbox نصب نیست؛ Compose اجرا یا `docker compose config` اعتبارسنجی نشده است.
+- **وضعیت:** راهنمای storefront/API و PGlite demo محلی؛ نه محیط محصول یا روش production.
+- **نسخه / تاریخ:** 1.1 / 2026-12-18
+- **قید محیط این Mission:** Docker و Docker Compose در sandbox نصب نیستند؛ Compose و migration روی PostgreSQL استاندارد در این محیط اجرا/اعتبارسنجی نشده‌اند.
 
-## آنچه فعلاً وجود دارد
+## پیش‌نیاز و نصب
 
-- `compose.yaml`: یک سرویس PostgreSQL با named volume، healthcheck و host binding روی `127.0.0.1`.
-- `.env.example`: مقادیر واضحاً ساختگی برای ماشین شخصی؛ هیچ secret واقعی نیست.
-- `.gitignore`: `.env` و artifactهای عادی آینده را نادیده می‌گیرد.
-- **وجود ندارد:** package/runtime وب یا API، DB schema/migration، seed، ORM، worker، Redis، object store، test suite یا credential provider.
-
-این محدودهٔ کوچک عمداً safe/قابل حذف است و ممکن است پس از انتخاب stack تغییر کند. PostgreSQL محلی دادهٔ تجاری یا مشتری ندارد.
-
-## پیش‌نیاز
-
-Docker Engine و Docker Compose plugin سازگار؛ سپس در repository root:
+Node.js نسخهٔ 22.12 یا جدیدتر و npm لازم است. از ریشهٔ repository:
 
 ```sh
-cp .env.example .env
-# فقط برای ماشین شخصی، مقدار POSTGRES_PASSWORD را به مقدار محلی دلخواه عوض کنید.
-docker compose config
-docker compose up -d db
-docker compose ps
+npm install --legacy-peer-deps
 ```
 
-اتصال host در port پیش‌فرض `54329` و فقط loopback است؛ مقدار را با `POSTGRES_PORT` تغییر می‌توان داد. ابزار client داخل container در شبکهٔ Compose می‌تواند به `db:5432` متصل شود. هیچ مرورگری یا سرویس عمومی از این port استفاده نمی‌کند. تا پیش از ایجاد برنامه، این DB قابل استفادهٔ محصولی نیست.
+وابستگی‌های این workspace با نصب legacy peer resolution در این محیط نصب شده‌اند؛ lockfile در ریشه است.
 
-توقف:
+## اجرای دمو با PGlite
 
 ```sh
-docker compose down
+npm run dev:demo
 ```
 
-دادهٔ named volume حفظ می‌شود. حذف کامل دادهٔ محلی و غیرقابل‌بازگشت فقط با اطلاع:
+Runner در `tools/dev-pglite.mjs`:
+
+1. PGlite محلی و persistent را در `.local/pglite/` باز می‌کند و TCP PostgreSQL آن را فقط روی `127.0.0.1:54329` در دسترس می‌گذارد (یک اتصال؛ فقط برای توسعه/دمو).
+2. migrationهای SQL را در PGlite اعمال می‌کند.
+3. seed را با دادهٔ ساختگی در `.local/media/` و حساب مدیر آزمایشی اجرا می‌کند.
+4. API و storefront را بالا می‌آورد؛ وب روی `0.0.0.0:3000` و API روی `0.0.0.0:3001` است. Next مسیر `/api/*` را same-origin به API proxy می‌کند.
+
+نشانی‌ها:
+
+- وب: `http://localhost:3000`
+- ورود مدیر: `http://localhost:3000/admin/login`
+- API health: `http://localhost:3001/api/v1/health`
+- OpenAPI: `http://localhost:3001/api/docs`
+
+حساب synthetic مدیر: `catalog@example.test` با گذرواژهٔ پیش‌فرض محلی `local-demo-change-me`. می‌توانید پیش از اجرا `DEMO_ADMIN_PASSWORD` را تنظیم کنید؛ seed حداقل ۱۲ نویسه می‌خواهد و در production یا با `DEMO_MODE=false` اجرا نمی‌شود. این حساب/گذرواژه فقط برای demo محلی است و نباید در محیط مشترک استفاده شود.
+
+با `Ctrl+C` سرورها متوقف می‌شوند و داده‌های `.local/` باقی می‌مانند. این مسیر در `.gitignore` است. آن را با دادهٔ واقعی استفاده نکنید یا در artifactهای repository قرار ندهید.
+
+## PostgreSQL محلی (اختیاری و هنوز end-to-end تأییدنشده)
+
+`compose.yaml` یک PostgreSQL 17 با named volume و bind محدود به `127.0.0.1:54329` تعریف می‌کند. `.env.example` صرفاً placeholder آشکارا ساختگی است. پس از نصب Docker می‌توان DB را برای توسعهٔ محلی راه‌اندازی کرد؛ app روی PostgreSQL استاندارد، Docker/Compose و migration آن باید جداگانه تأیید شوند. در Mission 4 این sandbox چنین آزمونی انجام نشده است.
+
+`npm run dev:demo` همیشه برای دمو از PGlite استفاده می‌کند. اجرای `npm run dev` به‌جای آن نیازمند `DATABASE_URL` معتبر و schema اعمال‌شده است؛ این repository ادعای production-ready بودن تنظیمات، migration engine، storage یا اتصال Compose ندارد.
+
+## اعتبارسنجی و ساخت
 
 ```sh
-docker compose down -v
+npm run db:validate --workspace @the-store/api
+npm run db:generate --workspace @the-store/api
+npm run typecheck
+npm test
+npm run build
 ```
 
-هیچ دستور `down -v` در خودکارسازی/راهنمای عادی اجرا نشود. قبل از استفادهٔ آیندهٔ schema یا fixture، مطمئن شوید محیط به DB محلی اشاره می‌کند و backup مهم ندارید.
+این دستورات در این Mission اجرا شده‌اند. Unit testها شامل تبدیل دقیق Rial/Toman، اعتبارسنجی مشخصات و query، projection پاسخ public و format/route UI هستند. SQL migration با runner محلی روی PGlite اجرا شده و seed شش محصول، چهار برند و مشخصات synthetic ساخته است؛ این نتیجه معادل `prisma migrate deploy` روی PostgreSQL واقعی یا آزمون PostgreSQL نیست.
 
-## نگهداری امن
+## نگهداری امن و مرز دامنه
 
-- `.env` را commit، paste یا به shared/staging/prod منتقل نکنید. `.env.example` را secret تصور نکنید؛ مقدارش deliberately قابل حدس و فقط محلی است.
-- از داده واقعی، شماره تماس/نشانی مشتری، PSP/SMS/supplier credential یا اتصال بیرونی در local/test استفاده نکنید.
-- Port فقط `127.0.0.1` است؛ آن را به `0.0.0.0` یا اینترنت expose نکنید.
-- Named volume توسعه‌ای backup/recovery تضمین‌شده ندارد؛ برای دادهٔ غیرقابل‌جایگزین استفاده نشود.
-- در صورت تغییر PostgreSQL major، migration/volume compatibility و dump/restore بررسی شود؛ image tag فعلی صرفاً major baseline محلی است، نه نسخهٔ تولیدی تأییدشده.
-
-## وضعیت اعتبارسنجی
-
-YAML/Compose schema باید پس از نصب Docker با `docker compose config` و اجرای سلامت واقعی DB بررسی شود. در این محیط، Docker در دسترس نیست؛ بنابراین این دستورها اجرا نشده‌اند و این scaffold به‌عنوان «تست‌شده» گزارش نمی‌شود. هیچ app build/lint/test هم وجود ندارد، چون app در دامنهٔ Mission 3 نیست.
+- فقط از synthetic catalog data استفاده کنید؛ supplier، customer، order، inventory، payment، shipping، SMS، carrier یا اتصال بیرونی اضافه نکنید.
+- قیمت ثبت‌شده، موجودی نیست؛ انتشار هم موجودی یا قابلیت خرید را نشان نمی‌دهد.
+- `.env` و گذرواژهٔ محلی را commit یا به محیط مشترک منتقل نکنید؛ مقدار `.env.example` secret نیست.
+- PostgreSQL محلی و دادهٔ PGlite backup/recovery تضمین‌شده ندارند. رسانهٔ demo محلی است و تصمیم production storage/rights محسوب نمی‌شود.
+- `docs/architecture/mission-4-catalog-review.md` تصمیم‌های باز در taxonomy، مشخصات، قیمت، media و نقش‌ها را ثبت می‌کند.

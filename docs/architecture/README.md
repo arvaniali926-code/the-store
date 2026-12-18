@@ -1,9 +1,9 @@
-# معماری و زیرساخت — مأموریت ۳
+# معماری و زیرساخت — مأموریت‌های ۳ و ۴
 
-- **وضعیت:** طرح معماری پیشنهادی برای بازبینی؛ پیاده‌سازی محصول، انتخاب میزبان و تأیید مالک انجام نشده است.
+- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 یک پیاده‌سازی محلیِ محدود برای کاتالوگ و ابزارهای حداقلی مدیر افزوده است. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
 - **تاریخ:** 2026-12-18
-- **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، محیط‌های توسعه/آزمون و foundation محلیِ محدود.
-- **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. در این مأموریت هیچ قابلیتی برای فروش، پرداخت، مشتری، تأمین یا ارسال پیاده‌سازی نمی‌شود.
+- **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، محیط‌های توسعه/آزمون، و پیاده‌سازی synthetic-only کاتالوگ Mission 4.
+- **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. این Mission هیچ قابلیتی برای inventory، supplier، سفارش، سبد، پرداخت، مشتری یا ارسال پیاده‌سازی نمی‌کند.
 
 ## مرزهای قطعی و مبنای کار
 
@@ -47,13 +47,15 @@ Mission 2 prototype در `../design/prototype/` دست‌نخورده می‌م�
 
 جزئیات دقیق وضعیت هر تصمیم در [ثبت تصمیم‌ها](decision-register.md) است. «پیشنهاد فنی» برای ریال، API یا stack هیچ‌یک تصمیم کسب‌وکار، حقوقی، ارائه‌دهنده یا هزینه محسوب نمی‌شود.
 
-## Foundation محلی و محدودیت آزمون
+## پیاده‌سازی Mission 4 و محدودیت آزمون
 
-تنها foundation افزوده‌شده در این مرحله، `.env.example` (مقادیر آشکارا ساختگی)، `.gitignore` و `compose.yaml` برای یک PostgreSQL محلی است که port آن روی loopback bind می‌شود. هیچ API، schema، migration، worker، cache، seed داده، credential واقعی، PSP، SMS، carrier، supplier یا production config وجود ندارد. Docker/Compose در محیط مأموریت نصب نیست؛ بنابراین Compose اجرا/اعتبارسنجی بومی نشده است. جزئیات در [توسعهٔ محلی](local-development.md) آمده است.
+اکنون `apps/web` شامل storefront فارسی و مسیر مدیر، و `apps/api` شامل API نسخه‌دار، احراز هویت/نقش مدیر، CRUD کاتالوگ، قیمت با history، مشخصات، publication workflow و مسیر امن media است. `apps/api/prisma` schema و migration دارد؛ seed فقط رکوردهای ساختگی می‌سازد. دمو از runner محلی PGlite در `tools/dev-pglite.mjs` استفاده می‌کند؛ فایل‌های runtime در `.local/` هستند و به Git افزوده نمی‌شوند. هیچ credential تجاری، PSP، SMS، carrier، supplier، مشتری، سفارش یا production config اضافه نشده است.
+
+Docker/Compose در محیط این Mission نصب نیست؛ بنابراین Compose و migration روی PostgreSQL استاندارد اجرا/اعتبارسنجی بومی نشده‌اند. Migration روی PGlite محلی اجرا شده و Prisma schema validation/generation، typecheck، build و unit testها اجرا شده‌اند؛ این نتایج launch، backup، production readiness یا صحت رفتار PostgreSQL را ثابت نمی‌کنند. جزئیات در [توسعهٔ محلی](local-development.md) و [بازبینی Mission 4](mission-4-catalog-review.md) آمده است.
 
 ## منابع ورودی
 
 - [نیازمندی‌های فنی محصول](../product/TECHNICAL_REQUIREMENTS.md)، [NFR](../product/NON_FUNCTIONAL_REQUIREMENTS.md)، [تصمیم‌های باز](../product/OPEN_DECISIONS.md)، [ریسک‌ها](../product/RISK_REGISTER.md)، [معیارهای پذیرش](../product/ACCEPTANCE_CRITERIA.md) و [نقشهٔ راه](../product/ROADMAP.md).
 - اسناد طراحی در `../design/`؛ به‌ویژه [طراحی واکنش‌گرا](../design/RESPONSIVE_DESIGN.md)، [دسترس‌پذیری](../design/ACCESSIBILITY.md)، [تصمیم‌های طراحی](../design/DESIGN_DECISIONS.md) و [prototype](../design/prototype/index.html).
 
-**گام بعدی:** بازبینی مالک و تیم فنی؛ پاسخ به موارد مسدودکنندهٔ D-02، D-08، D-17…D-25 و D-29؛ سپس اجازهٔ صریح برای Mission 4. این شاخه چیزی را deploy یا push نمی‌کند.
+**گام بعدی:** بازبینی فنی و مالکانهٔ Mission 4 و تصمیم‌های باز D-02، D-08، D-17…D-25 و D-29. این شاخه چیزی را push، merge یا deploy نمی‌کند؛ Mission 5 خارج از دامنهٔ این کار است.

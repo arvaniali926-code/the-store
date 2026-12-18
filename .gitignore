@@ -12,7 +12,9 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
+/apps/web/next-env.d.ts
 
-# Local runtime artifacts
+# Local runtime artifacts and database/media demo state
+.local/
 *.log
 .DS_Store
