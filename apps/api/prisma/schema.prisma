@@ -32,7 +32,28 @@ enum AdminRole {
   CATALOG_EDITOR
   CATALOG_PRICE_MANAGER
   CATALOG_PUBLISHER
+  SUPPLIER_MANAGER
+  INVENTORY_VIEWER
+  INVENTORY_MANAGER
   STORE_ADMIN
+}
+
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum SnapshotVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  REJECTED
+}
+
+enum InventoryDiscrepancyStatus {
+  OPEN
+  REVIEWED
+  RESOLVED
 }
 
 model AdminUser {
@@ -50,6 +71,13 @@ model AdminUser {
   uploadedMedia   MediaAsset[]    @relation("MediaUploader")
   priceVersions   PriceVersion[]  @relation("PriceActor")
   auditEvents     AuditEvent[]    @relation("AuditActor")
+  supplierCostHistory    SupplierCostHistory[]   @relation("SupplierCostActor")
+  reviewedSnapshots      SupplierStockSnapshot[] @relation("SnapshotReviewer")
+  inventoryLedger        InventoryLedger[]       @relation("InventoryLedgerActor")
+  openedDiscrepancies    InventoryDiscrepancy[]  @relation("DiscrepancyActor")
+  resolvedDiscrepancies  InventoryDiscrepancy[]  @relation("DiscrepancyResolver")
+  updatedAlertRules      InventoryAlertRule[]    @relation("AlertRuleUpdater")
+  updatedInventoryPolicy InventoryPolicy[]       @relation("InventoryPolicyUpdater")
 
   @@index([role, isActive])
 }
@@ -185,6 +213,10 @@ model ProductVariant {
   specifications        ProductSpecification[]
   media                 MediaAsset[]
   priceHistory          PriceVersion[]
+  supplierOffers         SupplierOffer[]
+  inventoryBalance       InventoryBalance?
+  inventoryLedger        InventoryLedger[]
+  inventoryDiscrepancies InventoryDiscrepancy[]
 
   @@unique([productId, partNumber])
   @@index([productId, isActive, isDefault])
@@ -271,4 +303,180 @@ model AuditEvent {
   @@index([targetType, targetId, createdAt(sort: Desc)])
   @@index([actorId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
+}
+
+model SupplierCategory {
+  id        String     @id @default(uuid()) @db.Uuid
+  key       String     @unique @db.VarChar(80)
+  name      String     @db.VarChar(120)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  suppliers Supplier[]
+
+  @@index([isActive, name])
+}
+
+model Supplier {
+  id           String            @id @default(uuid()) @db.Uuid
+  categoryId   String?           @db.Uuid
+  name         String            @db.VarChar(160)
+  legalName    String?           @db.VarChar(200)
+  contactName  String?           @db.VarChar(120)
+  email        String?           @db.VarChar(254)
+  phone        String?           @db.VarChar(40)
+  address      String?           @db.VarChar(500)
+  paymentTerms String?           @db.VarChar(240)
+  privateNotes String?           @db.Text
+  status       SupplierStatus    @default(INACTIVE)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  category     SupplierCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  offers       SupplierOffer[]
+
+  @@index([status, name])
+  @@index([categoryId, status])
+}
+
+model SupplierOffer {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  supplierId           String                  @db.Uuid
+  variantId            String                  @db.Uuid
+  supplierSku          String?                 @db.VarChar(120)
+  isActive             Boolean                 @default(true)
+  customerOrderable    Boolean                 @default(false)
+  leadTimeDays         Int?
+  purchaseAmount       Decimal?                @db.Decimal(24, 8)
+  purchaseCurrencyCode String?                 @db.VarChar(3)
+  purchaseUpdatedAt    DateTime?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  supplier             Supplier                @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  variant              ProductVariant          @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  costHistory          SupplierCostHistory[]
+  stockSnapshots       SupplierStockSnapshot[]
+  inventoryReceipts    InventoryLedger[]
+
+  @@unique([supplierId, variantId])
+  @@index([variantId, isActive])
+  @@index([supplierId, isActive])
+}
+
+model SupplierCostHistory {
+  id                   String        @id @default(uuid()) @db.Uuid
+  offerId              String        @db.Uuid
+  previousAmount       Decimal?      @db.Decimal(24, 8)
+  previousCurrencyCode String?       @db.VarChar(3)
+  newAmount            Decimal       @db.Decimal(24, 8)
+  newCurrencyCode      String        @db.VarChar(3)
+  source               String        @db.VarChar(80)
+  actorId              String?       @db.Uuid
+  reason               String        @db.VarChar(240)
+  createdAt            DateTime      @default(now())
+  offer                SupplierOffer @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  actor                AdminUser?    @relation("SupplierCostActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([offerId, createdAt(sort: Desc)])
+}
+
+model SupplierStockSnapshot {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  offerId            String                     @db.Uuid
+  quantity           Int?
+  source             String                     @db.VarChar(120)
+  reportedAt         DateTime?
+  receivedAt         DateTime                   @default(now())
+  verificationStatus SnapshotVerificationStatus @default(UNVERIFIED)
+  verifiedAt         DateTime?
+  reviewerId         String?                    @db.Uuid
+  notes              String?                    @db.VarChar(500)
+  offer              SupplierOffer              @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  reviewer           AdminUser?                 @relation("SnapshotReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([offerId, receivedAt(sort: Desc)])
+  @@index([verificationStatus, receivedAt])
+}
+
+model InventoryPolicy {
+  id                         String     @id @default("global") @db.VarChar(32)
+  supplierSnapshotTtlMinutes Int?
+  supplierStockOrderable     Boolean    @default(false)
+  updatedAt                  DateTime   @updatedAt
+  updatedById                String?    @db.Uuid
+  updatedBy                  AdminUser? @relation("InventoryPolicyUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model InventoryBalance {
+  id          String         @id @default(uuid()) @db.Uuid
+  variantId   String         @unique @db.Uuid
+  onHand      Int            @default(0)
+  reserved    Int            @default(0)
+  quarantined Int            @default(0)
+  damaged     Int            @default(0)
+  safetyStock Int            @default(0)
+  version     Int            @default(0)
+  updatedAt   DateTime       @updatedAt
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([onHand, reserved])
+}
+
+model InventoryLedger {
+  id                String         @id @default(uuid()) @db.Uuid
+  variantId         String         @db.Uuid
+  eventType         String         @db.VarChar(32)
+  onHandBefore      Int
+  onHandAfter       Int
+  reservedBefore    Int
+  reservedAfter     Int
+  quarantinedBefore Int
+  quarantinedAfter  Int
+  damagedBefore     Int
+  damagedAfter      Int
+  safetyStockBefore Int
+  safetyStockAfter  Int
+  reason            String         @db.VarChar(240)
+  reference         String         @db.VarChar(160)
+  supplierOfferId   String?        @db.Uuid
+  actorId           String?        @db.Uuid
+  createdAt         DateTime       @default(now())
+  variant           ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  actor             AdminUser?     @relation("InventoryLedgerActor", fields: [actorId], references: [id], onDelete: Restrict)
+  supplierOffer     SupplierOffer? @relation(fields: [supplierOfferId], references: [id], onDelete: Restrict)
+
+  @@index([variantId, createdAt(sort: Desc)])
+  @@index([eventType, createdAt(sort: Desc)])
+}
+
+model InventoryDiscrepancy {
+  id            String                     @id @default(uuid()) @db.Uuid
+  variantId     String                     @db.Uuid
+  expectedCount Int?
+  observedCount Int
+  source        String                     @db.VarChar(120)
+  status        InventoryDiscrepancyStatus @default(OPEN)
+  notes         String?                    @db.VarChar(500)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  resolvedAt    DateTime?
+  actorId       String?                    @db.Uuid
+  resolverId    String?                    @db.Uuid
+  variant       ProductVariant             @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  actor         AdminUser?                 @relation("DiscrepancyActor", fields: [actorId], references: [id], onDelete: SetNull)
+  resolver      AdminUser?                 @relation("DiscrepancyResolver", fields: [resolverId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([variantId, createdAt(sort: Desc)])
+}
+
+model InventoryAlertRule {
+  id          String     @id @default(uuid()) @db.Uuid
+  key         String     @unique @db.VarChar(80)
+  threshold   Int        @default(0)
+  isActive    Boolean    @default(false)
+  updatedAt   DateTime   @updatedAt
+  updatedById String?    @db.Uuid
+  updatedBy   AdminUser? @relation("AlertRuleUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive, key])
 }

@@ -1,7 +1,7 @@
 # کیفیت، آزمون و release gates
 
-- **وضعیت:** test strategy آینده؛ برنامهٔ محصول در این Mission ساخته نشده و هیچ تست backend/CI اجرا نشده.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
+- **وضعیت:** test strategy آینده و unit tests M4/5 در repository هستند؛ CI، PostgreSQL واقعی، security review و release gate production وجود ندارد.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **معیار پذیرش مرجع:** `docs/product/ACCEPTANCE_CRITERIA.md`؛ پیشنهادهای NFR را از مصوبهٔ مالک تفکیک کنید.
 
 ## لایه‌های آزمون
@@ -34,8 +34,15 @@ Coverage درصد هدف به‌تنهایی معیار صحت نیست؛ برا
 
 ## Mission 2 prototype — شواهد محدود
 
-`docs/design/FINAL_DESIGN_REVIEW.md` مرور 126 نمونهٔ prototype در شش viewport را گزارش می‌کند: 0 axe violations، 72/72 flow و 21/21 keyboard/focus assertion. همان سند محدودیت‌ها را هم ثبت می‌کند: مرورگرهای دیگر، دستگاه فیزیکی/touch، assistive tech، 200/400% zoom و full WCAG certification اجرا نشده‌اند. این مدرک فقط برای prototype محلی است؛ نه backend/application، نه WCAG conformance کلی، نه security/performance production.
+`docs/design/FINAL_DESIGN_REVIEW.md` مرور 126 نمونهٔ prototype در شش viewport را گزارش می‌کند: 0 axe violations، 72/72 flow و 21/21 keyboard/focus assertion. همان سند محدودیت‌ها را هم ثبت می‌کند: مرورگرهای دیگر، دستگاه فیزیکی/touch، assistive tech، 200/400% zoom و full WCAG certification اجرا نشده‌اند. Prototype در M4/5 دست‌نخورده باقی مانده و آن مدرک به backend/application یا WCAG conformance کلی تعمیم‌پذیر نیست. برای UI جدید M5 در 2026-12-18 مرور هدفمند Chromium انجام شد: supplier empty/detail، inventory list/detail، admin login و flowهای اصلی در viewportهای desktop 1440×1000، tablet 768×1024 و mobile 390×844؛ axe-core روی 14 حالت اجرا شد و violation نداشت. این مرور جای ماتریس کامل browser، دستگاه واقعی/touch، assistive tech، zoom یا گواهی WCAG را نمی‌گیرد.
+
+## شواهد آزمون افزوده‌شده در Mission 5
+
+- backend unit: supplier decimal/history exactness و جلوگیری از نسخهٔ تکراری؛ roles metadata و جداسازی permission؛ availability physical-vs-supplier، TTL/report time، verification/fail-closed؛ ledger before/after، رد موجودی منفی و over-reserve، mapping offer به variant و درخواست قفل/Serializable در رقابت رزرو.
+- frontend unit: labels برای READY/ORDERABLE/OUT_OF_STOCK/STALE/UNKNOWN؛ payloadهای receipt/reservation/condition؛ عدم تبدیل snapshot supplier به on-hand؛ cost decimal به رشته، validation مقدار.
+- Mission 4 catalog privacy/price/CSRF tests همچنان فعال‌اند.
+- این‌ها unit/service tests هستند؛ concurrency test از transaction mock استفاده می‌کند و integration test race واقعی در PostgreSQL نیست. در 2026-12-18 migration `20261218133000_supplier_inventory` و seed با runner PGlite تازه اجرا شدند؛ DML مستقیم UPDATE/DELETE/TRUNCATE روی synthetic ledger با SQLSTATE `55000` رد شد. این smoke اثبات compatibility با PostgreSQL نیست. PostgreSQL واقعی و `prisma migrate deploy` واقعی اجرا نشده‌اند.
 
 ## وضعیت فعلی و پذیرش آینده
 
-هیچ package manager، app test runner یا CI وجود ندارد؛ بنابراین build/lint/test/security scan خود محصول اجرا نشده. Docker/Compose نیز در محیط موجود نیست. در Mission 4 ابزار بر اساس stack نهایی انتخاب، test fixture صرفاً synthetic ساخته، معیارها به AC-P0-01…10 trace و نتایج با commit/محیط ثبت شوند. Release هیچ‌گاه از روی وضعیت این سند تنها پذیرفته نیست.
+آخرین validation محلی در 2026-12-18: `db:validate`، typecheck، API tests (**13 files / 46 tests**)، Web tests (**4 files / 13 tests**)، Prisma client generation/API-Web production build و `git diff --check` pass شدند. مرور Chromium هدفمند 21 flow را پوشش داد؛ 14 اجرای axe-core بدون violation داشتند. در مرورگر فقط دو خطای HTTP موردانتظار دیده شد: 400 برای رزرو متجاوز از موجودی (رد شد) و 503 برای fault injection (حالت خطا/پاک‌شدن دادهٔ کهنه تأیید شد)؛ page errors و request failures صفر بودند. Root lint script، CI، SAST/DAST/security scan خودکار وجود ندارد؛ Docker/Compose در محیط موجود نیست. PostgreSQL واقعی، migration deploy واقعی، concurrency race واقعی در PostgreSQL، browser/device matrix کامل، load و security review همچنان gateهای آینده‌اند. معیارها را با AC-P0-01…10 trace و نتایج را همراه commit/محیط ثبت کنید؛ Release هیچ‌گاه از روی وضعیت این سند تنها پذیرفته نیست.

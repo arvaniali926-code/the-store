@@ -1,14 +1,14 @@
 # محیط‌ها و معماری انتشار
 
-- **وضعیت:** مدل محیطی پیشنهادی؛ میزبان، region، domain، CI/CD و secrets واقعی انتخاب نشده‌اند و deploy انجام نشده است.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
-- **مرز مأموریت:** local/test architecture و Compose DB-only scaffold؛ بدون staging واقعی، production, DNS, account یا سرویس خریداری‌شده.
+- **وضعیت:** مدل محیط Production پیشنهادی؛ M4/5 local demo شامل Web/API/PGlite است، اما میزبان، region، domain، CI/CD و deploy production انتخاب/ساخته نشده‌اند.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
+- **مرز مأموریت:** local demo فقط synthetic؛ بدون staging واقعی، production, DNS, account یا سرویس خریداری‌شده.
 
 ## محیط‌ها
 
 | محیط | هدف | داده/اتصال مجاز در پیشنهاد | دسترسی و جداسازی |
 |---|---|---|---|
-| Local | توسعهٔ آینده؛ Compose DB تنها foundation فعلی | دادهٔ synthetic؛ هیچ credential بیرونی/داده مشتری | DB port فقط `127.0.0.1`; volume محلی؛ فایل `.env` ignore |
+| Local | `npm run dev:demo`، storefront/admin و API با PGlite | فقط catalog ساختگی؛ هیچ supplier/offer/cost/snapshot/balance یا داده مشتری seed نمی‌شود؛ بدون credential بیرونی | PGlite روی loopback، فایل‌های runtime زیر `.local` ignore؛ `.env` محلی ignore |
 | Test/CI | unit/integration/contract و migration | DB موقت، fixtures ساختگی، fake provider | ephemeral؛ هیچ production secret/network dependency |
 | Preview | review UI/branch build، اگر در مرحلهٔ آینده لازم شد | synthetic؛ noindex؛ mock adapter | URL/credential محدود؛ app/browser relative routes، no localhost backend |
 | Staging | rehearsal شبه‌واقعی قبل از release | دادهٔ مصنوعی/ناشناس؛ provider sandbox فقط پس از تایید مالک/قرارداد | حساب‌ها، secrets، DB/object store و network جدا از prod |
@@ -42,4 +42,4 @@
 
 ## Go-live gate و حالت فعلی
 
-پیش از production: D-02/D-17…D-20/D-23…D-25/D-29، approval تمام ADRها، hosting/contract review، data policy، MFA/secret management، payment/stock/reconciliation tests، accessibility/browser/load/security QA، backup restore، support/runbook و go/no-go کتبی. فعلاً **هیچ staging یا production آماده/فعال نیست**؛ migration/schema و app هم نداریم.
+پیش از production: D-02/D-17…D-20/D-23…D-25/D-29، approval ADRها، hosting/contract review، data policy، MFA/secret management، payment/stock/reconciliation tests، accessibility/browser/load/security QA، backup restore، support/runbook و go/no-go کتبی. فعلاً **هیچ staging یا production آماده/فعال نیست**؛ M4/5 local app, Prisma schema و SQL migration وجود دارد، اما فقط PGlite smoke شده و نه PostgreSQL واقعی/deploy.

@@ -16,7 +16,7 @@
 
 ## پیشنهاد
 
-PostgreSQL relational DB به‌عنوان transactional source of truth. PostgreSQL FTS و table/indexهای ساختاریافته برای شروع، پس از benchmark فارسی. Redis و search engine مستقل **deferred** تا trigger اندازه‌گیری‌شده؛ provider object storage بعد از review geography/retention/cost. Job/outbox implementation و ORM/SQL library هنوز انتخاب نشده‌اند. PostgreSQL local Compose در Mission 3 only; هیچ schema/API اتصال ندارد.
+PostgreSQL relational DB گزینهٔ target transactional source of truth است. PostgreSQL FTS و table/indexهای ساختاریافته برای شروع، پس از benchmark فارسی. Redis و search engine مستقل **deferred** تا trigger اندازه‌گیری‌شده؛ provider object storage بعد از review geography/retention/cost. M4/5 برای اجرای محلی Prisma 7 و PGlite را دارند؛ این انتخاب Production DB/ORM نیست. Worker/outbox پیاده نشده است.
 
 ## پیامدها
 
@@ -26,4 +26,4 @@ PostgreSQL relational DB به‌عنوان transactional source of truth. Postgr
 
 ## Approval/review
 
-Owner/engineering review D-02/D-25 and operational support/cost/geography. Check PostgreSQL major version lifecycle and toolchain at implementation time. The local image tag is not a production version selection. No Redis, search engine, managed DB, S3 provider, ORM or broker configured.
+Owner/engineering review D-02/D-25 and operational support/cost/geography. Check PostgreSQL major version lifecycle and toolchain before production. PGlite migration smoke passed locally; it does not validate PostgreSQL compatibility. No Redis, search engine, managed DB, S3 provider, broker, PostgreSQL production connection or deploy has been configured. Prisma is used by the local demo only; its production approval remains open.

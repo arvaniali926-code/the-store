@@ -1,6 +1,6 @@
 # نمودارهای معماری
 
-منبع canonical نمودارها در این پوشه است؛ Mermaidهای داخل اسناد دیگر duplicative نکنید، بلکه به نمودار مربوط link دهید. Render را در Markdown viewer سازگار با Mermaid بررسی کنید و هر نمودار را با parser Mermaid اعتبارسنجی کنید. همهٔ نمودارها **target design** هستند، نه وضعیت production یا اجرای واقعی.
+منبع canonical نمودارها در این پوشه است؛ Mermaidهای داخل اسناد دیگر duplicative نکنید، بلکه به نمودار مربوط link دهید. نمودار ERD و inventory بخشی را با واقعیت Mission 5 همسو می‌کنند؛ سفارش/پرداخت/استقرار همچنان target design هستند، نه production. Render/parse خودکار Mermaid در این Mission تأیید نشده است.
 
 | فایل | هدف | سند مرجع |
 |---|---|---|

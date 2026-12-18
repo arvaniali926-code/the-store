@@ -1,7 +1,7 @@
 # مدل دادهٔ مفهومی و قواعد ذخیره‌سازی
 
-- **وضعیت:** ERD و قواعد پیشنهادی؛ schema، migration و دادهٔ واقعی ایجاد نشده‌اند.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
+- **وضعیت:** schema و migrationهای کاتالوگ (M4) و تأمین/موجودی (M5) در repository وجود دارند؛ دادهٔ عملیاتی/تأمین واقعی ایجاد یا وارد نشده است. بخش‌های سفارش، پرداخت و مشتری همچنان ERD مفهومی‌اند.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **منبع مرجع:** [نمودار ERD](diagrams/erd.md)، [تأمین و موجودی](inventory-and-supply.md)، [پول و قیمت](money-and-pricing.md).
 
 ## تصمیم‌های مدل‌سازی
@@ -19,8 +19,8 @@
 |---|---|
 | Catalog | `Brand`, `Category`, `Product`, `ProductVariant`, `SpecificationDefinition`, `VariantSpecification`, `MediaAsset`, `PublishVersion` |
 | Pricing | `PriceVersion`, `CostEntry`, `ExchangeRateSnapshot`, `DiscountRule` (در صورت تصمیم) |
-| Supplier | `Supplier`, `SupplierOffer`, `SupplierQuote`, `SupplierInventorySnapshot`, `PurchaseOrder`, `PurchaseOrderLine`, `GoodsReceipt`, `GoodsReceiptLine` |
-| Inventory | `InventoryLocation`, `InventoryBalance`, `InventoryMovement`, `StockReservation`, `StockReservationLine` |
+| Supplier | پیاده‌شده: `SupplierCategory`, `Supplier`, `SupplierOffer`, `SupplierCostHistory`, `SupplierStockSnapshot`; آینده/مفهومی: `PurchaseOrder`, `PurchaseOrderLine`, `GoodsReceipt`, `GoodsReceiptLine` |
+| Inventory | پیاده‌شده: `InventoryPolicy`, `InventoryBalance`, `InventoryLedger`, `InventoryDiscrepancy`, `InventoryAlertRule`; آینده/مفهومی: `InventoryLocation`, order-linked `StockReservation`, `StockReservationLine` |
 | Customer & cart | `Customer`, `Address`, `Cart`, `CartLine`, `Consent/Preference` |
 | Order | `SalesOrder`, `OrderLineSnapshot`, `OrderAddressSnapshot`, `OrderQuoteSnapshot`, `OrderEvent` |
 | Payment | `PaymentAttempt`, `PaymentEvent`, `RefundRequest`, `RefundTransaction`, `SettlementRecord` |
@@ -31,7 +31,18 @@
 
 ## ERD و روابط
 
-منبع renderable Mermaid در [ERD](diagrams/erd.md) است. روابط اصلی: یک family چند SKU دارد؛ supplier offer و snapshot به SKU/source متصل‌اند ولی موجودی فیزیکی نیستند؛ PO line با receipt پذیرفته‌شده به movement واقعی منتهی می‌شود؛ هر order چند line snapshot و payment/shipment/return مرتبط دارد؛ customer address زنده از `OrderAddressSnapshot` مستقل است.
+منبع renderable Mermaid در [ERD](diagrams/erd.md) است. روابط اصلیِ پیاده‌شده: یک family چند SKU دارد؛ supplier offer و snapshot به variant/source متصل‌اند ولی موجودی فیزیکی نیستند؛ رسید فیزیکی پذیرفته‌شده و تعدیل شمارش مستند هرکدام با command جدا `InventoryLedger` می‌سازند؛ supplier snapshot هیچ‌کدام نیست. روابط سفارش، پرداخت، مشتری و fulfillment در ERD فقط target/future هستند و در schema این Mission وجود ندارند.
+
+## پیاده‌سازی Mission 5: جدول‌ها و قیود
+
+- `SupplierCategory` کلید توسعه‌پذیر دارد؛ `Supplier` وضعیت `ACTIVE/INACTIVE/ARCHIVED` و فیلدهای تماس/تجاری خصوصی دارد. آرشیو نرم است.
+- `SupplierOffer` به یک `Supplier` و یک `ProductVariant` دقیق وصل می‌شود و برای هر زوج یکتا است. `purchaseAmount DECIMAL(24,8)` و `purchaseCurrencyCode` از `ProductVariant.priceRial BIGINT` (قیمت فروش) جدا هستند. هیچ هزینه یا تماس تأمین‌کننده در API عمومی وجود ندارد.
+- `SupplierCostHistory` قبل/بعد، ارز قبل/بعد، source، actor، reason و زمان را به‌صورت نسخهٔ افزودنی نگه می‌دارد. API تغییر/حذف نسخهٔ قبلی ندارد؛ هزینه فقط به رشتهٔ ده‌دهی دقیق وارد و از DB به رشته serialize می‌شود، نه `Float/Double`.
+- `SupplierStockSnapshot` به `SupplierOffer` متصل است، تعداد می‌تواند `null`/unknown باشد و source/report time/received time/status/reviewer/time/note دارد. snapshotها از balance جدا و تنها API مدیریتی دارند.
+- `InventoryBalance` یک row به‌ازای variant و شمارنده‌های عدد صحیح `onHand`, `reserved`, `quarantined`, `damaged`, `safetyStock`, `version` دارد. قید DB نامنفی‌بودن و زیرمجموعه‌بودن رزرو/قرنطینه/آسیب از on-hand را enforce می‌کند.
+- `InventoryLedger` پیش/پس هر bucket، event type، reason، reference، actor و زمان را نگه می‌دارد. command در transaction `SERIALIZABLE` با `SELECT … FOR UPDATE` و invariantهای برنامه انجام می‌شود؛ trigger migration، `UPDATE`/`DELETE`/`TRUNCATE` عادی را رد می‌کند و FKهای actor/offer از حذف مرجع جلوگیری می‌کنند. این کنترل در برابر مالک/DBA دارای اختیار DDL، خاموش‌کردن trigger یا دورزدن کنترل‌های پایگاه‌داده مرز امنیتی نیست.
+- `InventoryDiscrepancy` مورد انتظار/مشاهده‌شده و state بازبینی/حل را مستقل نگه می‌دارد؛ update status به balance دست نمی‌زند و Audit تاریخچهٔ تغییر را ثبت می‌کند.
+- `InventoryPolicy` singleton تنظیمات freshness/orderability دارد؛ پیش‌فرض TTL برابر `null` و `supplierStockOrderable=false` است. `InventoryAlertRule` تنظیمات محلی و پیش‌فرض غیرفعال دارد. هیچ outbox یا provider notification ساخته نشده.
 
 ## دانه‌بندی و قیود جدول‌های حساس
 
@@ -43,9 +54,9 @@
 
 ### تأمین و موجودی
 
-- `SupplierInventorySnapshot` شامل supplier/offer/SKU، مقدار گزارش‌شده، status=`reported|verified|allocated|stale|unknown`, observed/received/valid-until، source reference و نسخه است. `verified` یا `allocated` موجودی فروشگاه نیست.
-- `InventoryBalance` تفکیک location و bucket (`on_hand`, `reserved`, `quarantined`, `safety_stock`) را دارد؛ inbound در PO/GoodsReceipt مانده و قابل فروش نیست.
-- `InventoryMovement` append-only با actor/reason/before-after/reference؛ اصلاح با movement جدید انجام می‌شود، نه حذف تاریخچه.
+- جدول واقعی `SupplierStockSnapshot` دارای وضعیت verification (`UNVERIFIED/VERIFIED/REJECTED`) و زمان/بازبین است؛ تازگی از `reportedAt` و در نبود آن از `receivedAt` در helper واحد سنجیده می‌شود. TTL سراسری در ابتدا unset است، پس هیچ snapshot از آن مسیر definite availability نمی‌سازد.
+- `InventoryBalance` شمارندهٔ فیزیکی و چهار کسر عملیاتی (رزرو/قرنطینه/آسیب/حد احتیاطی) دارد؛ inbound/PO/GoodsReceipt در این Mission مدل نشده.
+- `InventoryLedger` قبل/بعد را برای on-hand/reserved/quarantined/damaged/safetyStock نگه می‌دارد. اصلاح با رویداد جدید و reference انجام می‌شود؛ API هیچ update/delete ledger ندارد.
 
 ### قیمت، پول و snapshot سفارش
 
@@ -65,4 +76,4 @@
 
 ## دادهٔ آزمایشی
 
-هر seed آینده باید synthetic، واضحاً دارای namespace/label آزمایشی و قابل reset باشد. دادهٔ Mission 2 prototype از static file می‌آید و به DB منتقل نشده. این مأموریت هیچ schema, migration, seed یا CRUD نمی‌سازد.
+دادهٔ seed کاتالوگ همچنان synthetic و در محیط توسعه است؛ برای supplier، cost، snapshot، balance، ledger یا discrepancy هیچ seedای وجود ندارد. دادهٔ مدیریتی را فقط پس از ورود مدیر می‌توان دستی ساخت و خود آن به‌خودی‌خود واقعی/معتبر تلقی نمی‌شود. هر fixture آینده باید synthetic، واضحاً نام‌گذاری‌شده و قابل reset باشد. Migration Mission 5 روی PGlite محلی آزموده می‌شود؛ سازگاری PostgreSQL واقعی در این محیط هنوز تأیید نشده است.

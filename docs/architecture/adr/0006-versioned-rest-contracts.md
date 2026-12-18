@@ -1,12 +1,12 @@
 # ADR-0006: REST نسخه‌دار با قرارداد و idempotency
 
-- **Status:** Proposed; endpoint/auth/provider contracts need technical and owner review.
+- **Status:** Proposed for Production; M4/5 local `/api/v1` REST, session auth, validation and OpenAPI route docs are implemented; future order/provider contracts and owner review remain open.
 - **تاریخ:** 2026-12-18
 - **مرتبط:** [API contracts](../api-contracts.md)، [Security](../security-threat-model.md).
 
 ## زمینه
 
-Storefront, admin, future mobile/partner surfaces require clear boundaries; state transitions need validation, authorization and deduplication. Product document recommends versioned REST/OpenAPI but no API exists.
+Storefront, admin, future mobile/partner surfaces require clear boundaries; state transitions need validation, authorization and deduplication. Product document recommends versioned REST/OpenAPI; M4/5 now expose catalog and guarded admin supplier/inventory routes, but there is no cart/order/payment API.
 
 ## گزینه‌ها
 
@@ -22,4 +22,4 @@ Versioned REST (`/api/v1`) + OpenAPI, explicit error codes, schema validation, a
 
 - **مثبت:** predictable clients, generated/contract tests possible, REST resource semantics familiar.
 - **منفی:** API version/deprecation governance needed; OpenAPI may lag code; idempotency storage/retention must be designed.
-- **گیت:** agree on web routing, auth, guest policy, privacy, payment/provider contracts; generate real OpenAPI only after Mission 4 approval. No route, schema or server implemented.
+- **گیت:** agree on future customer/order auth, privacy retention and payment/provider contracts; add generated contract tests before external clients depend on the API. Nest Swagger documents current local routes but does not prove compatibility or provide generated SDKs. No order, payment or provider route is implemented.

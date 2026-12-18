@@ -1,6 +1,6 @@
 # System context
 
-**Status:** proposed target design. External provider boxes are interfaces/options only; none is selected or connected.
+**Status:** modular monolith/catalog/supplier/inventory routes have local implementation; provider boxes remain future-only interfaces and none is selected or connected. Runtime demo uses PGlite; PostgreSQL compatibility is not verified here.
 
 ```mermaid
 flowchart LR
@@ -8,9 +8,9 @@ flowchart LR
     Staff["کاربر داخلی با نقش محدود"]
     Store["فروشگاه لپ‌تاپ تک‌مالک"]
     Web["Web: storefront و پنل داخلی"]
-    API["API modular monolith"]
-    DB[("PostgreSQL تراکنشی")]
-    Worker["Worker / outbox consumer"]
+    API["NestJS API: catalog + admin supplier/inventory"]
+    DB[("Prisma schema / migrations؛ PGlite local demo")]
+    Worker["Worker / scheduler: هنوز ساخته نشده"]
     Media[("Object storage: provider نامشخص")]
     Pay["درگاه پرداخت: انتخاب‌نشده"]
     Supply["منبع تأمین: انتخاب‌نشده"]
@@ -22,13 +22,12 @@ flowchart LR
     Web -->|"same-origin API"| API
     API -->|"transaction و domain contract"| DB
     API -->|"asset permission"| Media
-    DB -->|"outbox"| Worker
-    Worker -.->|"adapter بعد از approval"| Pay
-    Worker -.->|"adapter بعد از قرارداد"| Supply
-    Worker -.->|"adapter بعد از قرارداد"| Carrier
-    Worker -.->|"adapter بعد از تصمیم consent"| Message
+    API -.->|"فقط interface آینده؛ بدون sync/client/credential"| Supply
+    Worker -.->|"توسعهٔ مستقل پس از approval"| Pay
+    Worker -.->|"توسعهٔ مستقل پس از قرارداد"| Carrier
+    Worker -.->|"پس از تصمیم رضایت/کانال"| Message
     Store --- Web
     Store --- API
 ```
 
-محیط توسعه فعلی تنها یک DB local محدود به loopback دارد؛ هیچ Web/API/Worker/adapter در repository ساخته نشده است. برای مرز سرویس‌ها به [deployment diagram](deployment.md) رجوع کنید.
+وب، API، پنل و migrationهای catalog/supplier/inventory در repository پیاده شده‌اند؛ runner demo DB را محلی اجرا می‌کند. Worker/outbox، supplier adapter concrete، پرداخت، carrier و پیام‌رسان وجود ندارند. پنل دستی است و هیچ sync یا call بیرونی انجام نمی‌دهد. برای مرز محیط‌ها به [deployment diagram](deployment.md) رجوع کنید.

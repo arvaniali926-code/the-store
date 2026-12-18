@@ -1,6 +1,6 @@
-# ERD مفهومی
+# ERD: مدل‌های پیاده‌شده و دامنه‌های مفهومی آینده
 
-**Status:** proposed conceptual ERD؛ schema، FK، retention و migrations تصویب/ساخته نشده‌اند. `SupplierSnapshot` عمداً به `InventoryBalance` متصل نیست.
+**وضعیت:** کاتالوگ Mission 4 و supplier/inventory Mission 5 دارای Prisma schema/migration هستند؛ سفارش، مشتری، پرداخت و fulfillment در ادامهٔ نمودار فقط target مفهومی‌اند. `SupplierStockSnapshot` عمداً هیچ رابطه‌ای با `InventoryBalance` ندارد؛ فقط `RECEIPT` فیزیکی یا `ADJUSTMENT` مستند می‌تواند از command مستقل balance/ledger را تغییر دهد.
 
 ```mermaid
 erDiagram
@@ -10,9 +10,11 @@ erDiagram
     SPECIFICATION_DEFINITION ||--o{ VARIANT_SPECIFICATION : defines
 
     PRODUCT_VARIANT ||--o{ PRICE_VERSION : priced_by
+    SUPPLIER_CATEGORY o|--o{ SUPPLIER : classifies
     SUPPLIER ||--o{ SUPPLIER_OFFER : lists
     PRODUCT_VARIANT ||--o{ SUPPLIER_OFFER : mapped_to
-    SUPPLIER_OFFER ||--o{ SUPPLIER_SNAPSHOT : reports
+    SUPPLIER_OFFER ||--o{ SUPPLIER_COST_HISTORY : versions_cost
+    SUPPLIER_OFFER ||--o{ SUPPLIER_STOCK_SNAPSHOT : reports_only
     SUPPLIER ||--o{ PURCHASE_ORDER : receives
     PURCHASE_ORDER ||--|{ PURCHASE_ORDER_LINE : contains
     PRODUCT_VARIANT ||--o{ PURCHASE_ORDER_LINE : ordered
@@ -20,9 +22,10 @@ erDiagram
     GOODS_RECEIPT ||--|{ GOODS_RECEIPT_LINE : counts
     PURCHASE_ORDER_LINE ||--o{ GOODS_RECEIPT_LINE : reconciles
 
-    PRODUCT_VARIANT ||--o{ INVENTORY_BALANCE : counted_as
-    INVENTORY_BALANCE ||--o{ INVENTORY_MOVEMENT : changes_by
-    PRODUCT_VARIANT ||--o{ INVENTORY_MOVEMENT : moved
+    PRODUCT_VARIANT ||--o| INVENTORY_BALANCE : physical_count
+    PRODUCT_VARIANT ||--o{ INVENTORY_LEDGER : moved
+    PRODUCT_VARIANT ||--o{ INVENTORY_DISCREPANCY : reconciles
+    INVENTORY_ALERT_RULE }o..o{ INVENTORY_BALANCE : evaluates
     INVENTORY_RESERVATION ||--|{ RESERVATION_LINE : contains
     PRODUCT_VARIANT ||--o{ RESERVATION_LINE : reserves
 
@@ -79,23 +82,44 @@ erDiagram
       string currency_unit
       datetime effective_at
     }
+    SUPPLIER_CATEGORY {
+      string id PK
+      string extensible_key UK
+      string name
+    }
     SUPPLIER {
-      string supplier_id PK
-      string state
+      string id PK
+      string category_id FK
+      string name
+      string private_contact_fields
+      string status
     }
     SUPPLIER_OFFER {
-      string offer_id PK
+      string id PK
       string supplier_id FK
       string variant_id FK
-      string source_sku
+      string supplier_sku
+      decimal purchase_amount
+      string purchase_currency
     }
-    SUPPLIER_SNAPSHOT {
-      string snapshot_id PK
+    SUPPLIER_COST_HISTORY {
+      string id PK
       string offer_id FK
-      int reported_qty
-      string source_state
-      datetime observed_at
-      datetime valid_until
+      decimal previous_amount
+      decimal new_amount
+      string old_new_currencies
+      string source_actor_reason
+      datetime created_at
+    }
+    SUPPLIER_STOCK_SNAPSHOT {
+      string id PK
+      string offer_id FK
+      int reported_qty_nullable
+      string source
+      string verification_state
+      datetime reported_at
+      datetime received_at
+      string reviewer_id
     }
     PURCHASE_ORDER {
       string po_id PK
@@ -121,19 +145,40 @@ erDiagram
       int quarantined_qty
     }
     INVENTORY_BALANCE {
-      string balance_id PK
-      string variant_id FK
-      string location_id
+      string id PK
+      string variant_id FK_UK
       int on_hand
       int reserved
       int quarantined
+      int damaged
+      int safety_stock
+      int version
     }
-    INVENTORY_MOVEMENT {
-      string movement_id PK
+    INVENTORY_LEDGER {
+      string id PK
       string variant_id FK
-      int delta_qty
-      string reason
-      datetime occurred_at
+      string event_type
+      int before_after_buckets
+      string reason_reference_actor
+      datetime created_at
+    }
+    INVENTORY_DISCREPANCY {
+      string id PK
+      string variant_id FK
+      int expected_count_nullable
+      int observed_count
+      string state_source_notes
+    }
+    INVENTORY_POLICY {
+      string singleton_id PK
+      int snapshot_ttl_minutes_nullable
+      bool supplier_stock_orderable_default_false
+    }
+    INVENTORY_ALERT_RULE {
+      string id PK
+      string rule_key UK
+      int threshold
+      bool active_default_false
     }
     INVENTORY_RESERVATION {
       string reservation_id PK
@@ -225,4 +270,4 @@ erDiagram
     }
 ```
 
-برای semantic invariants و immutable snapshots به [مدل داده](../data-model.md) و [money](../money-and-pricing.md) رجوع کنید؛ این تصویر جداول نهایی یا نسخهٔ legal retention را تعیین نمی‌کند.
+موجودیت‌های supplier/inventory (به‌جز جداول order/receipt/reservation که هنوز مفهومی‌اند) با نام‌های Prisma در [migration M5](../../../apps/api/prisma/migrations/20261218133000_supplier_inventory/migration.sql) پیاده شده‌اند. خط dotted برای alert فقط وابستگی محاسباتی query است، نه FK. برای invariantهای معنایی و retention به [مدل داده](../data-model.md)، [تأمین و موجودی](../inventory-and-supply.md) و [ADRها](../adr/README.md) رجوع کنید؛ این نمودار تصویب حسابداری/حقوقی یا ساخت سفارش/PO را نشان نمی‌دهد.

@@ -1,7 +1,7 @@
 # مرزهای دامنه و ماژول‌ها
 
-- **وضعیت:** مرزبندی پیشنهادی برای modular monolith؛ مالک دامنه و تیم implementer هنوز مشخص نشده‌اند.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
+- **وضعیت:** مرزبندی Production همچنان پیشنهادی و مالک دامنه مشخص نیست؛ کد M4/5 در Nest modules محلی پیاده شده، اما boundaryها در سطح SQL/repository کاملاً enforce نشده‌اند.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **قاعدهٔ استقلال:** ماژول، واحد مالکیت داده/رفتار است؛ به‌خودی‌خود process یا microservice مستقل نیست.
 
 ## ماژول‌ها و مالکیت
@@ -52,6 +52,13 @@
 
 Microservice فقط با شواهد اندازه‌گیری‌شدهٔ نیاز به scale متفاوت، boundary تیمی، استقلال release، blast radius یا SLA مطرح شود؛ مالک داده، API/event contract، migration، observability/on-call، بودجه و سازوکار consistency باید پیش از extraction تعیین شوند. نبود این شواهد، دلیل کافی برای microservices نیست.
 
+## وضعیت پیاده‌سازی local M4/5
+
+- `AuthModule`, `CatalogModule`, `SupplierModule` و `InventoryModule` در `apps/api` ثبت شده‌اند؛ Catalog برای public availability به `AvailabilityService` تکیه می‌کند.
+- Purchase cost/history داخل دامنهٔ Supplier نگهداری می‌شود؛ M5 ماژول مستقل FX/Pricing، Procurement/PO، Cart/Checkout/Orders، Payments، Customer، Fulfillment، Notifications، worker/outbox یا Reporting نساخته است.
+- Supplier/Inventory/Catalog از Prisma client مشترک استفاده می‌کنند؛ این code organization به‌تنهایی مانع read/write مستقیم بین ماژول‌ها یا مرزهای DB جدا نیست. Audit helper روی transactionهای حساس مشترک است.
+- رزرو موجودی فعلی فقط شمارندهٔ مدیریتی ledger است، نه `INVENTORY_RESERVATION` سفارش. `SupplierSourceAdapter` نیز interface خالی آینده است.
+
 ## بازها
 
-مالک/تیم، زبان/stack، میزان و workflow تیم admin، approval دوگانه، تعریف tax/return، ساختار market/tenant در آینده و سطح transaction هنوز بسته نیستند؛ به D-02، D-17…D-25 و ADRهای [معماری](adr/README.md) ارجاع دهید.
+مالک/تیم، زبان/stack production، ownership/enforcement فنی، میزان و workflow تیم admin، approval دوگانه، تعریف tax/return، ساختار market/tenant در آینده و سطح transaction هنوز بسته نیستند؛ به D-02، D-17…D-25 و ADRهای [معماری](adr/README.md) ارجاع دهید.

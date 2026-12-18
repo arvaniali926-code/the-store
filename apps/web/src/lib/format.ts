@@ -1,4 +1,4 @@
-import type { MoneyView } from './types';
+import type { MoneyView, PublicAvailability } from './types';
 
 export function formatInteger(value: string | number | bigint, locale = 'fa-IR'): string {
   try {
@@ -23,6 +23,16 @@ export function formatSpecification(key: string, value: string | null, unit: str
   const unitLabel: Record<string, string> = { GB: 'گیگابایت', IN: 'اینچ' };
   const localized = /^\d+$/.test(value) ? formatInteger(value) : value;
   return unit ? `${localized} ${unitLabel[unit] ?? unit}` : display;
+}
+
+export function formatAvailability(status: PublicAvailability): string {
+  return ({
+    READY_TO_SHIP: 'موجودی فیزیکی ثبت‌شده',
+    ORDERABLE: 'قابل سفارش طبق سیاست فعال',
+    OUT_OF_STOCK: 'ناموجود · گزارش‌های تازه و تأییدشده',
+    STALE: 'گزارش موجودی کهنه',
+    UNKNOWN: 'وضعیت موجودی نامعلوم',
+  })[status];
 }
 
 export function priceRangeLabel(min: MoneyView, max: MoneyView): string {

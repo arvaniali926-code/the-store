@@ -1,6 +1,6 @@
 # ADR-0001: Modular monolith برای نسخهٔ آغازین
 
-- **Status:** Proposed — نیازمند review تیم فنی؛ مالکیت/بودجه هنوز معلوم نیست.
+- **Status:** Proposed for production; M4/5 local app uses modular-monolith boundaries, but team/owner approval, ownership enforcement and deployment topology remain open.
 - **تاریخ:** 2026-12-18
 - **تصمیم‌گیرندگان:** تعیین نشده.
 - **مرتبط:** [نمای معماری](../architecture-overview.md)، [مرز ماژول‌ها](../domain-boundaries.md)، D-02/D-24.
@@ -27,4 +27,4 @@
 
 ## چه چیزی status را تغییر می‌دهد
 
-مالک/تیم D-02/D-24 را بررسی و boundary/ownership را تأیید کند. Separate service فقط با metricهای capacity/availability/team/release، operational budget و consistency plan تصویب شود. هیچ microservice در Mission 3 ساخته نشده.
+M4/5 پیاده‌سازی local با apps/web و apps/api، Nest modules و Prisma data layer دارد؛ runtime deployment و مرز repository در سطح SQL به‌طور فنی ایزوله نیستند. مالک/تیم باید D-02/D-24 و ownership را تأیید کند. Separate service فقط با metricهای capacity/availability/team/release، operational budget و consistency plan تصویب شود؛ microservice ساخته نشده است.

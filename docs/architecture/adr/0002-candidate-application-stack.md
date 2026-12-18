@@ -17,7 +17,7 @@
 
 ## پیشنهاد
 
-A فقط به‌عنوان candidate برای spike، اگر تیم/hosting تأیید کند. SSR public routes، API contract واحد و domain logic فقط در backend. پیاده‌سازی UI از طراحی Mission 2 استفاده می‌کند اما prototype CSS/JS مستقیماً production package فرض نمی‌شود. Version، package manager، repo layout و ORM انتخاب نشده‌اند.
+A برای local prototype/M4/5 استفاده شده است، نه به‌عنوان انتخاب مصوب Production. در repository، Next.js/React/TypeScript برای Web و NestJS/TypeScript REST برای API اجرا می‌شوند؛ package manager/npm workspace، versionهای فعلی و Prisma 7 نیز برای همین demo نصب شده‌اند. SSR public routes، same-origin API و domain logic سمت backend اعمال شده‌اند. UI از Mission 2 design cues استفاده می‌کند، نه از کد prototype به‌عنوان runtime dependency.
 
 ## پیامدها
 
@@ -27,4 +27,4 @@ A فقط به‌عنوان candidate برای spike، اگر تیم/hosting تأ
 
 ## پیاده‌سازی/status
 
-هیچ package manifest/dependency/install/runtime این تصمیم را اجرایی نکرده. تا review و update ADR، این stack را مصوبه تلقی نکنید.
+Web/API و Prisma 7 schema/migration/client برای demo local در repository هستند؛ PGlite برای توسعه استفاده می‌شود. `npm run typecheck`, unit tests و build برای M4/5 اجرا شده‌اند. این شواهد stack production را تأیید نمی‌کنند؛ hosting/runtime support، D-24 skill review، هزینهٔ دو framework و پشتیبانی release همچنان open است. تا review/approval مالک، stack محلی را مصوبهٔ production تلقی نکنید.

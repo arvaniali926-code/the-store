@@ -1,7 +1,7 @@
 # مشاهده‌پذیری، SLO و عملیات
 
-- **وضعیت:** طرح عملیاتی؛ instrumentation، alert، backup job، incident rotation یا runbook اجرایی ایجاد نشده است.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
+- **وضعیت:** برنامهٔ زیرساخت و SLO هنوز پیشنهاد است؛ Mission 5 فقط auditهای دامنه و هشدارهای مدیریتی محلی inventory را افزوده است. telemetry مرکزی، outbound alert، backup job و incident rotation وجود ندارند.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **منبع:** `docs/product/NON_FUNCTIONAL_REQUIREMENTS.md` و `docs/product/RISK_REGISTER.md`.
 
 ## اصول
@@ -24,7 +24,7 @@
 | Security | auth/OTP rate-limit, admin privilege changes, denied IDOR attempts, secret scanning | alert قابل پاسخ؛ log-safe actor ID و no credential |
 | Recovery | backup freshness/result, restore drill date, storage capacity | backup miss/restore failure مانع release طبق policy |
 
-این نام‌ها فقط سنجهٔ پیشنهادی‌اند؛ تعریف denominator، label cardinality، threshold، on-call owner و retention پیش از deployment تصویب شود. هیچ dashboard یا alert این Mission تولید نشده.
+این نام‌ها فقط سنجهٔ پیشنهادی‌اند؛ تعریف denominator، label cardinality، threshold، on-call owner و retention پیش از deployment تصویب شود. استثنا: پنل Mission 5 قواعد محلی `LOW_SELLABLE_STOCK`, `STALE_SUPPLIER_SNAPSHOT`, `OPEN_DISCREPANCY`, `NO_ACTIVE_SUPPLIER` دارد که با آستانهٔ مدیر قابل فعال‌سازی‌اند؛ پیش‌فرض خاموش‌اند، فقط درخواست‌محور محاسبه می‌شوند و هیچ اعلان outbound/telemetry مرکزی نمی‌فرستند.
 
 ## SLOهای موقت و وابستگی
 
@@ -34,9 +34,16 @@ NFR اولیه پیشنهاد می‌کند: عمومی LCP p75 ≤2.5s، INP p7
 
 Audit حساس: actor/service identity، action، target ID، UTC time، source/correlation، before/after مختصر، reason و approval reference؛ no secrets, OTP, full address, payment card, auth header. دسترسی read محدود و export audit خودش ثبت شود. Retention/immutability/legal hold باز است. Logs دارای redaction و sampling؛ trace body/payload پیش‌فرض disabled.
 
+## ثبت موجودی و هشدارهای Mission 5
+
+- Audit همان DB برای mutationهای supplier/category/offer/cost/snapshot، inventory ledger/discrepancy، policy و alert-rule استفاده می‌شود؛ دسترسی آن public نیست. ledger دارای before/after و actor/reason/reference است و migration، UPDATE/DELETE/TRUNCATE عادی آن را رد می‌کند. این trigger در برابر مالک/DBA یا DDL tamper-proof نیست؛ برای سایر `AuditEvent`/supplier cost history نیز trigger immutability جداگانه‌ای وجود ندارد. observability مرکزی پیاده نشده است.
+- Admin alert view از state فعلی و قواعد پیکربندی‌شده query می‌شود؛ آستانهٔ کمبود/مغایرت/نبود supplier بر مقدار مدیریتی است و grace زمان stale علاوه بر TTL تعریف می‌شود. نبود TTL به معنی نبود تشخیص قابل‌اعتماد stale است؛ supplier data عمومی در هر حال UNKNOWN می‌ماند.
+- تا وقتی alert recipient، شدت، escalation، کانال و رضایت/مالک تعیین نشده‌اند، alert فقط در پنل است و هیچ پیام یا سرویس خارجی فراخوانی نمی‌شود.
+- راهنمای اپراتور برای workflow دستی در [راهنمای عملیات تأمین/موجودی](../operations/supplier-inventory.md) است. این سند backup، restore، incident SLA یا production command را تعریف نمی‌کند.
+
 ## Incident response و runbookهای لازم
 
-پیش از launch runbook تمرین‌شده برای: DB outage/recovery؛ payment unknown/duplicate/mismatch؛ stale supplier/outage؛ stock discrepancy/oversell؛ queue/DLQ؛ credential leak؛ PII disclosure/data request؛ restore/rollback؛ carrier loss/return. هر runbook مسئول primary/backup، severity، trigger، action safe-disable، customer-safe communication و evidence/decision record دارد. هیچ متن حقوقی یا وعدهٔ زمان پاسخ در این Mission تولید نشده.
+پیش از launch runbook تمرین‌شده برای: DB outage/recovery؛ payment unknown/duplicate/mismatch؛ stale supplier/outage؛ stock discrepancy/oversell؛ queue/DLQ؛ credential leak؛ PII disclosure/data request؛ restore/rollback؛ carrier loss/return لازم است. راهنمای Mission 5 یک runbook محلی محدود برای supplier/inventory دارد، نه incident rotation/production procedure. هر runbook نهایی به owner، severity، trigger، safe-disable و evidence نیاز دارد؛ متن حقوقی یا وعدهٔ زمان پاسخ در این Mission تولید نشده.
 
 ## Backup و restore
 

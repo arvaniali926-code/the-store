@@ -1,6 +1,6 @@
 # مرزهای اعتماد و جریان داده
 
-**Status:** threat-model schematic؛ network controls/services هنوز ایجاد نشده‌اند.
+**Status:** threat-model target with local M4/5 API controls. Session/RBAC/CSRF, DTO validation and restricted audit exist in the app; edge/network controls, provider callbacks, imports, worker and secret manager are future-only.
 
 ```mermaid
 flowchart LR
@@ -44,4 +44,4 @@ flowchart LR
     Vault -.-> Worker
 ```
 
-اعتبارسنجی client جای server را نمی‌گیرد؛ callback/upload/import همگی untrusted اند. «TLS edge», «secret manager», private zone و controls در این تصویر هدف آینده‌اند، نه وجود واقعی. کنترل داده و threatها در [مدل تهدید](../security-threat-model.md) تشریح شده‌اند.
+اعتبارسنجی server-side در M4/5 از نشست مدیر، CSRF/RBAC و validation استفاده می‌کند؛ این‌ها test نفوذ یا control شبکه نیستند. Provider callback، upload/import یا worker در این Mission به این app وصل نشده‌اند. «TLS edge», «secret manager», private zone و controls در این تصویر هدف آینده‌اند. کنترل داده و threatها در [مدل تهدید](../security-threat-model.md) تشریح شده‌اند.

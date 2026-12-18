@@ -1,8 +1,8 @@
-# توسعهٔ محلی Mission 4
+# توسعهٔ محلی Mission 4/5
 
-- **وضعیت:** راهنمای storefront/API و PGlite demo محلی؛ نه محیط محصول یا روش production.
-- **نسخه / تاریخ:** 1.1 / 2026-12-18
-- **قید محیط این Mission:** Docker و Docker Compose در sandbox نصب نیستند؛ Compose و migration روی PostgreSQL استاندارد در این محیط اجرا/اعتبارسنجی نشده‌اند.
+- **وضعیت:** راهنمای storefront/API و PGlite demo برای دادهٔ مصنوعی؛ نه محیط محصول یا روش production.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
+- **قید محیط این Mission:** Docker و Docker Compose در sandbox نصب نیستند؛ migration روی PostgreSQL واقعی در این محیط اجرا/اعتبارسنجی نشده است. PGlite migration/seed smoke با موفقیت اجرا شد، اما PostgreSQL proof نیست.
 
 ## پیش‌نیاز و نصب
 
@@ -31,6 +31,9 @@ Runner در `tools/dev-pglite.mjs`:
 
 - وب: `http://localhost:3000`
 - ورود مدیر: `http://localhost:3000/admin/login`
+- کاتالوگ مدیر: `http://localhost:3000/admin/catalog`
+- مدیریت تأمین‌کننده: `http://localhost:3000/admin/suppliers`
+- مدیریت موجودی: `http://localhost:3000/admin/inventory`
 - API health: `http://localhost:3001/api/v1/health`
 - OpenAPI: `http://localhost:3001/api/docs`
 
@@ -40,7 +43,7 @@ Runner در `tools/dev-pglite.mjs`:
 
 ## PostgreSQL محلی (اختیاری و هنوز end-to-end تأییدنشده)
 
-`compose.yaml` یک PostgreSQL 17 با named volume و bind محدود به `127.0.0.1:54329` تعریف می‌کند. `.env.example` صرفاً placeholder آشکارا ساختگی است. پس از نصب Docker می‌توان DB را برای توسعهٔ محلی راه‌اندازی کرد؛ app روی PostgreSQL استاندارد، Docker/Compose و migration آن باید جداگانه تأیید شوند. در Mission 4 این sandbox چنین آزمونی انجام نشده است.
+`compose.yaml` یک PostgreSQL 17 با named volume و bind محدود به `127.0.0.1:54329` تعریف می‌کند. `.env.example` صرفاً placeholder آشکارا ساختگی است. پس از نصب Docker می‌توان DB را برای توسعهٔ محلی راه‌اندازی کرد؛ app روی PostgreSQL استاندارد، Docker/Compose و migration آن باید جداگانه تأیید شوند. در این sandbox، PostgreSQL واقعی و Compose end-to-end اجرا نشده‌اند.
 
 `npm run dev:demo` همیشه برای دمو از PGlite استفاده می‌کند. اجرای `npm run dev` به‌جای آن نیازمند `DATABASE_URL` معتبر و schema اعمال‌شده است؛ این repository ادعای production-ready بودن تنظیمات، migration engine، storage یا اتصال Compose ندارد.
 
@@ -54,12 +57,14 @@ npm test
 npm run build
 ```
 
-این دستورات در این Mission اجرا شده‌اند. Unit testها شامل تبدیل دقیق Rial/Toman، اعتبارسنجی مشخصات و query، projection پاسخ public و format/route UI هستند. SQL migration با runner محلی روی PGlite اجرا شده و seed شش محصول، چهار برند و مشخصات synthetic ساخته است؛ این نتیجه معادل `prisma migrate deploy` روی PostgreSQL واقعی یا آزمون PostgreSQL نیست.
+این دستورات در این Mission اجرا شده‌اند. Unit/service tests شامل تبدیل دقیق Rial/Toman، privacy/API، freshness `reportedAt` و TTL، جدایی supplier snapshot از physical stock، ledger و bounds رزرو، role metadata، form payloads، labels/formatter/route هستند. API: 46 تست در 13 فایل؛ Web: 13 تست در 4 فایل؛ typecheck، build و `git diff --check` نیز pass شدند. مرورگر Chromium هدفمند/axe برای پنل M5 هم با 21 flow و 14 اجرای axe بدون violation انجام شد؛ ماتریس کامل browser/device محسوب نمی‌شود. SQL migration با runner روی PGlite اجرا شد و seed شش محصول/چهار برند synthetic ساخت؛ probe مستقیم UPDATE/DELETE/TRUNCATE ledger را با SQLSTATE `55000` رد کرد. این معادل `prisma migrate deploy` یا آزمون PostgreSQL واقعی نیست.
 
 ## نگهداری امن و مرز دامنه
 
-- فقط از synthetic catalog data استفاده کنید؛ supplier، customer، order، inventory، payment، shipping، SMS، carrier یا اتصال بیرونی اضافه نکنید.
-- قیمت ثبت‌شده، موجودی نیست؛ انتشار هم موجودی یا قابلیت خرید را نشان نمی‌دهد.
+- seed فقط synthetic catalog data و حساب مدیر آزمایشی می‌سازد؛ هیچ Supplier، offer، cost، snapshot، balance، ledger، discrepancy یا alert rule seed نشده است. رکوردهایی که مدیر دستی وارد می‌کند دادهٔ محیط محلی‌اند و به‌عنوان موجودی زنده/واقعی فرض نشوند.
+- Mission 5 پنل و API محلی supplier/inventory دارد؛ اتصال واقعی supplier، import، polling/sync، customer order/cart/payment/shipping، SMS/email/Telegram یا سرویس بیرونی ندارد.
+- هزینهٔ خرید private/admin-only است و قیمت فروش/کاتالوگ نیست. Availability عمومی فقط وضعیت کلی می‌دهد؛ TTL پیش‌فرض unset و supplier orderability خاموش است؛ بدون physical stock یا supplier data تازه و صریحاً مجاز پاسخ UNKNOWN است.
+- ثبت snapshot تأمین‌کننده موجودی فیزیکی را تغییر نمی‌دهد؛ فقط receipt پذیرفته‌شده یا تعدیل شمارش مستند، از command مستقل، ledger را تغییر می‌دهد. هشدارها محلی‌اند و notification ارسال نمی‌کنند.
 - `.env` و گذرواژهٔ محلی را commit یا به محیط مشترک منتقل نکنید؛ مقدار `.env.example` secret نیست.
 - PostgreSQL محلی و دادهٔ PGlite backup/recovery تضمین‌شده ندارند. رسانهٔ demo محلی است و تصمیم production storage/rights محسوب نمی‌شود.
 - `docs/architecture/mission-4-catalog-review.md` تصمیم‌های باز در taxonomy، مشخصات، قیمت، media و نقش‌ها را ثبت می‌کند.

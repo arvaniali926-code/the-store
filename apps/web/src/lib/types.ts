@@ -29,7 +29,10 @@ export interface PublicSpecification {
   verified: boolean;
 }
 
+export type PublicAvailability = 'READY_TO_SHIP' | 'ORDERABLE' | 'OUT_OF_STOCK' | 'STALE' | 'UNKNOWN';
+
 export interface PublicVariant {
+  availability: PublicAvailability;
   label: string;
   partNumber: string | null;
   isDefault: boolean;
@@ -48,6 +51,7 @@ export interface PublicProduct {
   brand: { name: string; slug: string };
   category: { name: string; slug: string };
   priceRange: { min: MoneyView; max: MoneyView } | null;
+  availability: PublicAvailability;
   variants: PublicVariant[];
   media: CatalogMedia[];
   dataNotice: string;

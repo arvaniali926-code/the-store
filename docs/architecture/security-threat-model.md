@@ -1,7 +1,7 @@
 # مدل تهدید و امنیت
 
-- **وضعیت:** طرح تهدید اولیه؛ تست نفوذ، privacy review، compliance یا certification انجام نشده.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
+- **وضعیت:** threat model اولیه؛ Mission 4/5 از نشست/RBAC/CSRF موجود و Audit استفاده می‌کند و دسترسی خصوصی supplier/cost را محدود کرده است. تست نفوذ، privacy review، compliance یا certification انجام نشده.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **دامنه:** معماری آیندهٔ فروشگاه، پنل داخلی، API، DB، رسانه و اتصال‌های بالقوه. Prototype نمونه سیستم عملیاتی نیست.
 
 ## هدف‌های امنیتی و دارایی‌ها
@@ -50,6 +50,14 @@
 - data minimization: telemetry, tracing, errors و test fixture نباید شماره تلفن، آدرس، OTP، session یا provider secret ثبت کنند.
 - emergency disable برای integration/checkout و runbook برای payment unknown, stale supplier, DB recovery, credential leakage.
 
+## مرزهای پیاده‌شده در Mission 5
+
+- Supplier contact/commercial fields و تاریخچهٔ هزینه فقط از routeهای admin با `SUPPLIER_MANAGER`/`STORE_ADMIN` خوانده می‌شوند. نقش‌های کاتالوگ دسترسی اضافه نمی‌گیرند؛ `INVENTORY_MANAGER` می‌تواند snapshot را ثبت/بازبینی کند ولی cost read/write ندارد.
+- همهٔ مسیرهای جدید از `AdminSessionGuard`, `AdminCsrfGuard`, `RolesGuard` مشترک و validation سراسری عبور می‌کنند؛ mutationها با actor به `AuditEvent` متصل‌اند. UI پنهان‌کردن دکمه جای مجوز API را نمی‌گیرد.
+- Public product response allowlist شده و فقط availability status ارائه می‌کند؛ supplier name/contact/cost/quantity/supplier SKU در آن نیست. snapshot stale/unknown به definite status تبدیل نمی‌شود.
+- Inventory API با قیدهای DB و transaction `SERIALIZABLE`/`FOR UPDATE` مقادیر منفی/oversell را رد می‌کند؛ درخواست concurrency واقعاً روی PostgreSQL هنوز آزموده نشده.
+- این کنترل‌ها بررسی امنیت مستقل، MFA، تخصیص نقش production، رمزنگاری/retention نهایی PII، DB trigger علیه تغییر مستقیم DBA یا privacy/legal approval محسوب نمی‌شوند.
+
 ## Threat review و launch gate آینده
 
-در Mission 4 باید threat workshop، abuse-case review، dependency/SAST/secret scan، authorization/IDOR tests، webhook replay/amount mismatch tests، file import validation، DAST و security review تکمیل شود. پیش از فروش واقعی، pentest/قانونی/PCI scope بر اساس قرارداد و متخصص واجد صلاحیت تعیین شود؛ هیچ انطباق PCI/WCAG/قانونی در این سند ادعا نمی‌شود. Privacy retention/data-subject حقوق، hosting location و قانونی ایران به D-17…D-20/D-25 و مشاور رسمی نیاز دارند.
+پیش از هر release production باید threat workshop، abuse-case review، dependency/SAST/secret scan، authorization/IDOR tests، webhook replay/amount mismatch tests، file import validation، DAST و security review متناسب اجرا شود. بخشی از RBAC/CSRF/privacy unit tests در M4/5 وجود دارد؛ scan، pentest و security review مستقل اجرا نشده‌اند. پیش از فروش واقعی، PCI scope/حقوقی بر اساس قرارداد و متخصص واجد صلاحیت تعیین شود؛ هیچ انطباق PCI/WCAG/قانونی در این سند ادعا نمی‌شود. Privacy retention/data-subject حقوق، hosting location و قانونی ایران به D-17…D-20/D-25 و مشاور رسمی نیاز دارند.

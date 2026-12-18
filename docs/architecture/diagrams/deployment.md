@@ -1,6 +1,6 @@
 # استقرار منطقی پیشنهادی
 
-**Status:** conceptual only. Vendor/region/domain/CDN/production account انتخاب نشده؛ local Compose فقط DB است.
+**Status:** target deployment conceptual only. Vendor/region/domain/CDN/production account انتخاب نشده؛ M4/5 local demo دارای Web/API و PGlite است اما deployment Production نیست.
 
 ```mermaid
 flowchart LR
@@ -28,4 +28,4 @@ flowchart LR
     Secrets -.-> Worker
 ```
 
-Private network/DB و مسیر staging/prod باید بر اساس میزبان انتخابی review شود. Local implementation فعلی DB را روی `127.0.0.1` expose می‌کند و app/env دیگری ندارد. این نمودار راهنمای طراحی است، نه IaC یا public deployment.
+Private network/DB و مسیر staging/prod باید بر اساس میزبان انتخابی review شود. دمو local M4/5، Next.js و NestJS را همراه PGlite اجرا می‌کند؛ PGlite فقط روی loopback گوش می‌دهد و web/API برای preview محیط توسعه bind می‌شوند. این bind استقرار Production نیست. این نمودار راهنمای طراحی است، نه IaC یا public deployment.

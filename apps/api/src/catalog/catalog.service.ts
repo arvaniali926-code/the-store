@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AdminRole,
@@ -25,6 +26,8 @@ import { moneyView, tomanToRial } from '../common/money';
 import { normalizeSearch } from '../common/normalization';
 import { normalizedProductSearch, typedSpecificationValue } from '../common/validation';
 import { PrismaService } from '../prisma/prisma.service';
+import { AvailabilityService } from '../inventory/availability.service';
+import { AvailabilityStatus, summarizeAvailability } from '../inventory/availability';
 import { CreateProductDto, CreateVariantDto } from './dto/create-product.dto';
 import { PriceChangeDto } from './dto/price-change.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -72,7 +75,7 @@ type BuiltSpecificationRow = {
 
 @Injectable()
 export class CatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly availability?: AvailabilityService) {}
 
   async listPublicProducts(raw: RawCatalogQuery) {
     const filterDefinitions = await this.prisma.specificationDefinition.findMany({
@@ -145,7 +148,10 @@ export class CatalogService {
     const skip = (query.page - 1) * query.pageSize;
     const records = await this.prisma.product.findMany({ where, include: PUBLIC_MEDIA_INCLUDE, orderBy, skip, take: query.pageSize });
     const total = await this.prisma.product.count({ where });
-    const items = records.map((record) => this.toPublicProduct(record));
+    const availabilityByVariant = this.availability
+      ? await this.availability.forVariants(records.flatMap((record) => record.variants.map((variant) => variant.id)))
+      : new Map<string, AvailabilityStatus>();
+    const items = records.map((record) => this.toPublicProduct(record, availabilityByVariant));
     return {
       items,
       pagination: {
@@ -170,7 +176,10 @@ export class CatalogService {
       include: PUBLIC_MEDIA_INCLUDE,
     });
     if (!record) throw new NotFoundException('The requested product was not found.');
-    return this.toPublicProduct(record);
+    const availabilityByVariant = this.availability
+      ? await this.availability.forVariants(record.variants.map((variant) => variant.id))
+      : new Map<string, AvailabilityStatus>();
+    return this.toPublicProduct(record, availabilityByVariant);
   }
 
   async listPublicBrands() {
@@ -835,7 +844,7 @@ export class CatalogService {
     if (problems.length) throw new BadRequestException({ code: 'PUBLICATION_VALIDATION_FAILED', message: problems });
   }
 
-  private toPublicProduct(record: PublicProductRecord) {
+  private toPublicProduct(record: PublicProductRecord, availabilityByVariant: Map<string, AvailabilityStatus> = new Map()) {
     const now = new Date();
     const activeVariants = record.variants.filter((variant) => variant.isActive && variant.priceRial !== null && (!variant.priceValidUntil || variant.priceValidUntil > now));
     const minPrice = activeVariants.map((variant) => variant.priceRial as bigint).sort((a, b) => a < b ? -1 : a > b ? 1 : 0)[0] ?? null;
@@ -858,7 +867,9 @@ export class CatalogService {
       brand: record.brand,
       category: record.category,
       priceRange: minPrice !== null && maxPrice !== null ? { min: moneyView(minPrice), max: moneyView(maxPrice) } : null,
+      availability: summarizeAvailability(activeVariants.map((variant) => availabilityByVariant.get(variant.id) ?? 'UNKNOWN')),
       variants: activeVariants.map((variant) => ({
+        availability: availabilityByVariant.get(variant.id) ?? 'UNKNOWN',
         label: variant.label,
         partNumber: variant.partNumber,
         isDefault: variant.isDefault,
@@ -874,7 +885,7 @@ export class CatalogService {
         media: toMedia(variant.media),
       })),
       media: toMedia(record.media),
-      dataNotice: 'تمام مشخصات و قیمت‌های این نمونه ساختگی‌اند؛ موجودی یا امکان خرید از این پاسخ قابل استنباط نیست.',
+      dataNotice: 'نام، مشخصات و قیمت کاتالوگ نمونه ساختگی‌اند. وضعیت موجودی فقط از رکورد فیزیکی و سیاست‌های تأییدشدهٔ تازگی محاسبه می‌شود؛ دادهٔ کهنه یا نامعلوم قطعیت ایجاد نمی‌کند.',
       publishedAt: record.publishedAt?.toISOString() ?? null,
     };
   }

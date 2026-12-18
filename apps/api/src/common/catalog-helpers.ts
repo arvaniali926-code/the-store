@@ -43,7 +43,10 @@ export const ADMIN_PERMISSIONS: Record<AdminRole, readonly string[]> = {
   CATALOG_EDITOR: ['catalog:read', 'catalog:write', 'catalog:submit'],
   CATALOG_PRICE_MANAGER: ['catalog:read', 'catalog:price'],
   CATALOG_PUBLISHER: ['catalog:read', 'catalog:publish', 'catalog:archive'],
-  STORE_ADMIN: ['catalog:read', 'catalog:write', 'catalog:price', 'catalog:submit', 'catalog:publish', 'catalog:archive', 'catalog:manage-taxonomy', 'catalog:audit'],
+  SUPPLIER_MANAGER: ['supplier:read', 'supplier:write', 'supplier:cost:read', 'supplier:cost:write', 'supplier:stock:read', 'supplier:stock:write'],
+  INVENTORY_VIEWER: ['inventory:read', 'supplier:stock:read'],
+  INVENTORY_MANAGER: ['inventory:read', 'inventory:write', 'supplier:stock:read', 'supplier:stock:write', 'inventory:alerts:manage'],
+  STORE_ADMIN: ['catalog:read', 'catalog:write', 'catalog:price', 'catalog:submit', 'catalog:publish', 'catalog:archive', 'catalog:manage-taxonomy', 'catalog:audit', 'supplier:read', 'supplier:write', 'supplier:cost:read', 'supplier:cost:write', 'supplier:stock:read', 'supplier:stock:write', 'inventory:read', 'inventory:write', 'inventory:alerts:manage'],
 };
 
 export const slugOrNotFound = (slug: string | undefined, value: unknown): void => {

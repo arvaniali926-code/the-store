@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatInteger, formatSpecification, formatToman, priceRangeLabel } from './format';
+import { formatAvailability, formatInteger, formatSpecification, formatToman, priceRangeLabel } from './format';
 import type { MoneyView } from './types';
 
 const money = (amount: string): MoneyView => ({
@@ -26,6 +26,14 @@ describe('storefront formatting', () => {
     expect(formatSpecification('screenInches', '15.6', 'IN')).toBe('15.6 اینچ');
     expect(formatSpecification('graphicsType', 'integrated', null)).toBe('گرافیک مجتمع · نمونه');
     expect(formatSpecification('unknown', null, null)).toBe('ثبت نشده');
+  });
+
+  it('labels physical-ready, orderable, stale, unknown and confirmed-out states without inventing quantities', () => {
+    expect(formatAvailability('READY_TO_SHIP')).toContain('فیزیکی');
+    expect(formatAvailability('ORDERABLE')).toContain('سیاست');
+    expect(formatAvailability('STALE')).toContain('کهنه');
+    expect(formatAvailability('UNKNOWN')).toContain('نامعلوم');
+    expect(formatAvailability('OUT_OF_STOCK')).toContain('تأییدشده');
   });
 
   it('shows price ranges without doing monetary arithmetic in floating point', () => {

@@ -1,8 +1,8 @@
 # نمای کلان معماری
 
-- **وضعیت:** معماری هدف پیشنهادی؛ implementation یا hosting production تصویب نشده.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
-- **مبنای:** `docs/product/TECHNICAL_REQUIREMENTS.md` و `docs/product/OPEN_DECISIONS.md`؛ Mission 2 prototype صرفاً مرجع تعامل/RTL است.
+- **وضعیت:** معماری production همچنان پیشنهادی؛ catalog/admin supplier/inventory بخشی در M4/5 به‌صورت local demo پیاده شده‌اند، نه production.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
+- **مبنا:** `docs/product/TECHNICAL_REQUIREMENTS.md` و `docs/product/OPEN_DECISIONS.md`؛ Mission 2 prototype مرجع طراحی باقی می‌ماند؛ جزئیات کد محلی در [توسعهٔ محلی](local-development.md) و [فهرست معماری و تحویل M4/5](README.md) آمده است.
 
 ## هدف و اصول
 
@@ -57,6 +57,8 @@ Browser باید فقط URL نسبی/same-origin مصرف کند؛ reverse proxy
 
 Stack و مهارت تیم (D-24)، بودجه و هزینه (D-02)، روش/محدوده فروش و تأمین (D-03…D-06)، واحد ledger/قواعد تومان و مالی (D-08/D-07/D-09)، identity و guest (D-12…D-14)، PSP/carrier/provider (D-10…D-16)، قانونی/حریم خصوصی (D-17…D-20)، میزبان/محل داده/backup (D-25)، SLA/ظرفیت/analytics (D-27/D-29) باز هستند. [ثبت تصمیم‌ها](decision-register.md) و ADRها پیشنهاد فنی را از این approvalها جدا می‌کنند.
 
-## خارج از دامنهٔ این مأموریت
+## وضعیت اجرا و مرز این تحویل
 
-هیچ page/app migration، catalog CRUD، login، cart/order/payment/fulfillment، supplier sync، messaging، AI، admin operation، deployment/CI production، Terraform، خرید یا ایجاد credential در این Mission انجام نمی‌شود. Prototype طراحی در همان محل و همان وضعیت قبلی می‌ماند.
+Mission 4/5 در repository یک storefront فارسی، کاتالوگ/مدیریت کاتالوگ، نشست مدیر و API، مدیریت دستی supplier/category/offer و cost history، snapshot دستی و review، موجودی فیزیکی و ledger، discrepancy/policy/alert rules، و availability عمومی fail-closed را پیاده کرده‌اند. Schema و migration محلی در `apps/api/prisma` هستند؛ demo از PGlite استفاده می‌کند و seed فقط دادهٔ کاتالوگ synthetic می‌سازد.
+
+این اجرا، معماری Production یا تأیید تجاری محسوب نمی‌شود: supplier sync/client/credential، worker/outbox، cart/order/customer/payment/shipping، notification بیرونی، deploy/CI/backup، و PostgreSQL واقعی در این تحویل وجود یا آزمون ندارند. `SupplierSourceAdapter` فقط یک interface آینده است؛ هیچ page/app migration یا CRUDی در Mission 3 انجام نشده، اما Missionهای 4/5 آن را جداگانه افزوده‌اند. Prototype طراحی Mission 2 دست‌نخورده می‌ماند.

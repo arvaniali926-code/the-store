@@ -120,6 +120,8 @@ describe('public catalog response projection', () => {
     const serialized = JSON.stringify(response);
 
     expect(response.priceRange?.min.amount).toBe('689000000');
+    expect(response.availability).toBe('UNKNOWN');
+    expect(response.variants[0].availability).toBe('UNKNOWN');
     expect(response.priceRange?.min.display).toEqual({ amount: '68900000', unit: 'TOMAN', exact: true, factor: { numerator: 1, denominator: 10 } });
     expect(response.variants[0]).not.toHaveProperty('sku');
     expect(response.variants[0]).not.toHaveProperty('priceHistory');

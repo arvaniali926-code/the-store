@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatSpecification, formatToman, priceRangeLabel } from '@/lib/format';
+import { formatAvailability, formatSpecification, formatToman, priceRangeLabel } from '@/lib/format';
 import type { PublicProduct } from '@/lib/types';
 import { LaptopArtwork } from './laptop-artwork';
 
@@ -25,7 +25,8 @@ export function ProductCard({ product, index = 0 }: { product: PublicProduct; in
         <div><span className="price-label">قیمت نمونه</span><strong>{price}</strong></div>
         <span className="exact-mark" aria-label="مبلغ دقیق؛ مقدار ساختگی">IRR → تومان</span>
       </div>
-      <p className="product-footnote">موجودی و امکان خرید نمایش داده نمی‌شود.</p>
+      <span className={`availability-public availability-${product.availability.toLowerCase()}`}>{formatAvailability(product.availability)}</span>
+      <p className="product-footnote">گزارش کهنه یا نامعلوم هرگز به‌عنوان قطعیت عرضه نمی‌شود.</p>
       <Link className="button button-outline product-link" href={`/products/${encodeURIComponent(product.slug)}`}>مشاهده مشخصات <span aria-hidden="true">←</span></Link>
     </div>
   </article>;

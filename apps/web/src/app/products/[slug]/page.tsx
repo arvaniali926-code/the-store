@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { LaptopArtwork } from '@/components/laptop-artwork';
 import { ProductCard } from '@/components/product-card';
 import { getProduct, getProducts } from '@/lib/api';
-import { formatSpecification, formatToman, priceRangeLabel } from '@/lib/format';
+import { formatAvailability, formatSpecification, formatToman, priceRangeLabel } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +36,8 @@ export default async function ProductPage({ params }: PageProps) {
         <h1>{product.title}</h1><p className="model-name">مدل نمایشی: {product.modelName}</p>
         <p className="detail-description">{product.shortDescription}</p>
         <div className="price-panel"><div><span>قیمت نمونه</span><strong>{price}</strong><small>دفتر دقیق IRR؛ تبدیل صریح ۱ تومان = ۱۰ ریال</small></div><span className="sample-badge">ساختگی</span></div>
-        <div className="publication-note"><strong>فقط اطلاعات کاتالوگ</strong><p>این رکورد منتشر شده است؛ این وضعیت به معنی موجودی، رزرو، قابلیت خرید یا تأیید قیمت در بازار نیست.</p></div>
+        <div className="publication-note"><strong>فقط اطلاعات کاتالوگ</strong><p>انتشار به‌معنی موجودی، رزرو، قابلیت خرید یا تأیید قیمت در بازار نیست.</p></div>
+        <div className={`detail-availability availability-${(variant?.availability ?? product.availability).toLowerCase()}`}><span>وضعیت محاسبه‌شدهٔ دسترسی</span><strong>{formatAvailability(variant?.availability ?? product.availability)}</strong><small>موجودی تأمین‌کننده وارد موجودی فیزیکی نمی‌شود؛ دادهٔ کهنه یا تأییدنشده قطعیت نمی‌دهد.</small></div>
         <p className="data-warning">{product.dataNotice}</p>
         <dl className="quick-specs">{(variant?.specifications ?? []).slice(0, 4).map((spec) => <div key={spec.key}><dt>{spec.label}</dt><dd>{formatSpecification(spec.key, spec.value, spec.unit)}</dd></div>)}</dl>
         <span className="variant-label">پیکربندی نمونه: {variant?.label ?? 'مشخص نشده'}</span>

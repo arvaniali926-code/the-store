@@ -1,8 +1,10 @@
-# فروشگاه لپ‌تاپ — کاتالوگ آزمایشی Mission 4
+# فروشگاه لپ‌تاپ — کاتالوگ و پنل آزمایشی Mission 5
 
-این مخزن شامل اسناد محصول/طراحی و یک پیاده‌سازی محلیِ کاتالوگ به‌همراه حداقل پنل مدیر است. برنامه با Next.js، React، TypeScript، Tailwind، NestJS، Prisma و PostgreSQL طراحی شده است؛ مسیر دمو برای توسعه از PGlite محلی استفاده می‌کند.
+این مخزن اسناد محصول/طراحی و پیاده‌سازی محلی Missionهای 4 و 5 را دارد: کاتالوگ فارسی، پنل تأمین‌کننده، ثبت هزینهٔ خرید، گزارش موجودی تأمین‌کننده، ledger موجودی فیزیکی، مغایرت، تازگی و هشدار مدیریتی. برنامه با Next.js، React، TypeScript، NestJS، Prisma و PostgreSQL طراحی شده؛ مسیر دمو توسعه از PGlite محلی استفاده می‌کند.
 
-**تمام رکوردهای seed، قیمت‌ها، تصاویر، نام‌ها و حساب مدیر ساختگی‌اند.** انتشار یک رکورد فقط وضعیت کاتالوگ است و به‌هیچ‌وجه موجودی، امکان خرید یا رزرو را اعلام نمی‌کند. این Mission هیچ inventory، supplier، order، cart، customer، payment، shipping یا اتصال تجاری/بیرونی ندارد و آمادهٔ فروش یا production نیست.
+**تمام داده‌های seed، قیمت‌ها، تصویرها، نام‌ها و حساب مدیر ساختگی‌اند.** Seed فقط کاتالوگ synthetic را می‌سازد؛ هیچ Supplier، offer، هزینه، snapshot یا موجودی انبار seed نمی‌شود. هر داده‌ای که مدیر محلی وارد کند، به خودی خود stock واقعی یا اتصال supplier نیست. انتشار کاتالوگ موجودی/قابلیت خرید نیست؛ API عمومی فقط وضعیت کلی را می‌دهد و در نبود موجودی فیزیکی یا منبع supplier تازه و صریحاً مجاز، `UNKNOWN` برمی‌گرداند.
+
+Mission 5 هیچ supplier واقعی، import/sync، سفارش، سبد، مشتری، پرداخت، ارسال، پیامک/ایمیل/Telegram، webhook یا سرویس بیرونی ندارد. هزینه/تماس تجاری فقط از API محافظت‌شدهٔ مدیر قابل مشاهده است. پروژه آمادهٔ فروش، Production یا استفاده از stock واقعی نیست.
 
 ## اجرای دمو
 
@@ -16,7 +18,10 @@ npm run dev:demo
 فرمان دمو PGlite را در `.local/pglite` (نادیده‌گرفته‌شده توسط Git) اجرا می‌کند، migration را اعمال می‌کند، دادهٔ synthetic را seed می‌کند و API و وب‌سایت را بالا می‌آورد:
 
 - وب‌سایت فارسی: `http://localhost:3000`
-- ورود/پنل مدیر: `http://localhost:3000/admin/login`
+- ورود مدیر: `http://localhost:3000/admin/login`
+- کاتالوگ مدیر: `http://localhost:3000/admin/catalog`
+- تأمین‌کنندگان: `http://localhost:3000/admin/suppliers`
+- موجودی/مغایرت/هشدار: `http://localhost:3000/admin/inventory`
 - API: `http://localhost:3001/api/v1`
 - OpenAPI: `http://localhost:3001/api/docs`
 
@@ -43,4 +48,4 @@ npm run build
 
 Prototype تعاملی Mission 2 در `docs/design/prototype/{index.html,app.js,styles.css}` مرجع بصری است و دست‌نخورده نگه داشته شده است. گزارش تصمیم‌ها و محدودیت‌های کاتالوگ در [بازبینی Mission 4](docs/architecture/mission-4-catalog-review.md) و راهنمای اجرای محلی در [توسعهٔ محلی](docs/architecture/local-development.md) قرار دارد.
 
-Taxonomy واقعی، vocabulary و provenance مشخصات، اعتبار انتشار، collision/redirect اسلاگ، حقوق/ذخیره‌سازی رسانه، نمایش مقدارهایی که به تومان کامل تقسیم نمی‌شوند، نقش‌ها و تأیید دومرحله‌ای، و محتوای واقعی کاتالوگ همچنان نیازمند تصمیم مالک‌اند. این پیاده‌سازی با دادهٔ synthetic این تصمیم‌ها را به‌جای مالک اتخاذ نمی‌کند.
+Taxonomy واقعی، vocabulary و provenance مشخصات، حقوق رسانه، نمایش قیمت‌هایی که به تومان کامل تقسیم نمی‌شوند، تخصیص role، TTL، safety stock، سیاست فروش از supplier، تأیید دومرحله‌ای، retention و محتوای واقعی همچنان نیازمند تصمیم مالک‌اند. TTL پیش‌فرض unset و supplier orderability خاموش است؛ این safe defaults مصوبهٔ تجاری نیستند. راهنمای محلی در [عملیات تأمین/موجودی](docs/operations/supplier-inventory.md)، معماری در [فهرست اسناد](docs/architecture/README.md) و ADRهای Mission 5 در `docs/architecture/adr/` است.

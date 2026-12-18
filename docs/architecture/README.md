@@ -1,9 +1,9 @@
-# معماری و زیرساخت — مأموریت‌های ۳ و ۴
+# معماری و زیرساخت — مأموریت‌های ۳ تا ۵
 
-- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 یک پیاده‌سازی محلیِ محدود برای کاتالوگ و ابزارهای حداقلی مدیر افزوده است. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
+- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 کاتالوگ و Mission 5 مدیریت محلی تأمین/موجودی را برای محیط آزمایشی پیاده کرده‌اند. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
 - **تاریخ:** 2026-12-18
-- **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، محیط‌های توسعه/آزمون، و پیاده‌سازی synthetic-only کاتالوگ Mission 4.
-- **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. این Mission هیچ قابلیتی برای inventory، supplier، سفارش، سبد، پرداخت، مشتری یا ارسال پیاده‌سازی نمی‌کند.
+- **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، و پیاده‌سازی محلی کاتالوگ، مدیریت تأمین‌کننده و ledger موجودی در Mission 4/5.
+- **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. Mission 5 سفارش، سبد، پرداخت، مشتری، fulfillment، integration واقعی یا اعلان بیرونی نمی‌سازد.
 
 ## مرزهای قطعی و مبنای کار
 
@@ -24,7 +24,7 @@ Mission 2 prototype در `../design/prototype/` دست‌نخورده می‌م�
 | 7 | [قرارداد API](api-contracts.md) | REST پیشنهادی، نسخه‌بندی، خطا و idempotency |
 | 8 | [مدل تهدید و امنیت](security-threat-model.md) | دارایی، trust boundary، تهدید و کنترل |
 | 9 | [محیط‌ها و انتشار](environments-and-deployment.md) | local تا production مفهومی و دروازه‌های انتشار |
-| 10 | [توسعهٔ محلی](local-development.md) | Compose محدود به DB و پیش‌نیازهای اجرا |
+| 10 | [توسعهٔ محلی](local-development.md) | runner PGlite، seed و پیش‌نیازهای اجرا |
 | 11 | [کیفیت و آزمون](quality-and-testing.md) | هرم تست و معیارهای پذیرش آینده |
 | 12 | [مشاهده‌پذیری و عملیات](observability-and-operations.md) | logs، metrics، alerts، backup و runbook |
 | 13 | [مقیاس‌پذیری و کارایی](scalability-and-performance.md) | اهداف موقت، bottleneckها و triggerهای رشد |
@@ -47,15 +47,17 @@ Mission 2 prototype در `../design/prototype/` دست‌نخورده می‌م�
 
 جزئیات دقیق وضعیت هر تصمیم در [ثبت تصمیم‌ها](decision-register.md) است. «پیشنهاد فنی» برای ریال، API یا stack هیچ‌یک تصمیم کسب‌وکار، حقوقی، ارائه‌دهنده یا هزینه محسوب نمی‌شود.
 
-## پیاده‌سازی Mission 4 و محدودیت آزمون
+## پیاده‌سازی Mission 4/5 و محدودیت آزمون
 
-اکنون `apps/web` شامل storefront فارسی و مسیر مدیر، و `apps/api` شامل API نسخه‌دار، احراز هویت/نقش مدیر، CRUD کاتالوگ، قیمت با history، مشخصات، publication workflow و مسیر امن media است. `apps/api/prisma` schema و migration دارد؛ seed فقط رکوردهای ساختگی می‌سازد. دمو از runner محلی PGlite در `tools/dev-pglite.mjs` استفاده می‌کند؛ فایل‌های runtime در `.local/` هستند و به Git افزوده نمی‌شوند. هیچ credential تجاری، PSP، SMS، carrier، supplier، مشتری، سفارش یا production config اضافه نشده است.
+`apps/web` شامل storefront فارسی، پنل کاتالوگ و دو بخش مدیریتی تأمین‌کنندگان/موجودی است. `apps/api` شامل API نسخه‌دار، نشست/RBAC/CSRF موجود، CRUD کاتالوگ، supplier categories/offers/private cost history، snapshotهای دستی، inventory balance/ledger، discrepancy، alert rules و public availability status است. Schema/migrationهای Prisma در `apps/api/prisma` هستند؛ seed فقط کاتالوگ ساختگی می‌سازد و supplier/stock/cost/snapshot آزمایشی seed نشده‌اند. دمو از PGlite محلی در `tools/dev-pglite.mjs` استفاده می‌کند؛ فایل‌های runtime در `.local/` و خارج از Git‌اند.
 
-Docker/Compose در محیط این Mission نصب نیست؛ بنابراین Compose و migration روی PostgreSQL استاندارد اجرا/اعتبارسنجی بومی نشده‌اند. Migration روی PGlite محلی اجرا شده و Prisma schema validation/generation، typecheck، build و unit testها اجرا شده‌اند؛ این نتایج launch، backup، production readiness یا صحت رفتار PostgreSQL را ثابت نمی‌کنند. جزئیات در [توسعهٔ محلی](local-development.md) و [بازبینی Mission 4](mission-4-catalog-review.md) آمده است.
+هیچ supplier واقعی، import، credential، scheduler/polling، order/cart/payment/customer/shipping/PSP، SMS/email/Telegram/webhook، production config، deployment یا سرویس پولی اضافه نشده است. `SupplierSourceAdapter` فقط interface آینده است؛ availability عمومی مقدار داخلی یا supplier/cost detail نمی‌دهد. جزئیات policy, fail-closed, status و مالکیت در [تأمین و موجودی](inventory-and-supply.md)، [مدل داده](data-model.md)، [قرارداد API](api-contracts.md) و ADRهای 0009–0011 است.
+
+Docker/Compose در محیط این Mission نصب نیست؛ بنابراین migration روی PostgreSQL واقعی اجرا/تأیید نشده است. در 2026-12-18 migration/seed با runner PGlite smoke شد؛ Prisma validate/generate، typecheck، تست‌های API/Web، build و HTTP smoke اجرا شده‌اند. اجرای مرورگر و axe برای بخش‌های مدیریتی Mission 5 نیز به‌طور هدفمند انجام شد؛ جزئیات و محدودیت‌ها در [کیفیت و آزمون](quality-and-testing.md)، [توسعهٔ محلی](local-development.md) و [راهنمای عملیات M5](../operations/supplier-inventory.md) است. این شواهد production readiness، backup/restore، migration deployment یا رفتار قطعی PostgreSQL را ثابت نمی‌کنند.
 
 ## منابع ورودی
 
 - [نیازمندی‌های فنی محصول](../product/TECHNICAL_REQUIREMENTS.md)، [NFR](../product/NON_FUNCTIONAL_REQUIREMENTS.md)، [تصمیم‌های باز](../product/OPEN_DECISIONS.md)، [ریسک‌ها](../product/RISK_REGISTER.md)، [معیارهای پذیرش](../product/ACCEPTANCE_CRITERIA.md) و [نقشهٔ راه](../product/ROADMAP.md).
 - اسناد طراحی در `../design/`؛ به‌ویژه [طراحی واکنش‌گرا](../design/RESPONSIVE_DESIGN.md)، [دسترس‌پذیری](../design/ACCESSIBILITY.md)، [تصمیم‌های طراحی](../design/DESIGN_DECISIONS.md) و [prototype](../design/prototype/index.html).
 
-**گام بعدی:** بازبینی فنی و مالکانهٔ Mission 4 و تصمیم‌های باز D-02، D-08، D-17…D-25 و D-29. این شاخه چیزی را push، merge یا deploy نمی‌کند؛ Mission 5 خارج از دامنهٔ این کار است.
+**گام بعدی:** مالک باید تصمیم‌های باز D-04…D-08، D-17…D-25 و D-29 را بررسی کند؛ به‌ویژه TTL، safety stock، supplier-sale policy، نقش‌ها و آزمون PostgreSQL واقعی. Mission 5 در branch فعال نگهداری می‌شود؛ push، merge، deploy و Mission 6 انجام نشده و خارج از این تحویل‌اند.

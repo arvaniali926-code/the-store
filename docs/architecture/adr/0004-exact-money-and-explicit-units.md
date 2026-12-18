@@ -15,9 +15,9 @@ UI قیمت مشتری را در تومان نشان می‌دهد؛ پذیرش 
 - decimal متن خام بدون currency/unit contract (رد: ambiguous).
 - ledger داخلی تومان، یا IRR/ریال و explicit display conversion (owner decision).
 
-## پیشنهاد
+## پیشنهاد و local implementation
 
-No binary float. Candidate model `amount_units` integer exact + currency code, unit code and versioned scale; FX snapshot exact decimal or rational with source/time/rounding policy. پیشنهاد market IR ایران: IRR whole-rial ledger and explicit Toman display factor `1 TOMAN = 10 IRR`; this does not decide local accounting. Non-divisible representation cannot be silently rounded.
+No binary float. M4 catalog price is an integer `priceRial` and the Persian UI converts explicitly to تومان; supplier purchase cost in M5 is Prisma `Decimal(24,8)` and travels as a decimal string with ISO-like 3-letter currency. These are local implementations, not accounting or FX approval. Any future ledger uses exact integer/decimal amounts + explicit currency/unit/scale; FX snapshot needs source/time/rounding policy. Non-divisible representation cannot be silently rounded.
 
 ## پیامدها
 
@@ -27,4 +27,4 @@ No binary float. Candidate model `amount_units` integer exact + currency code, u
 
 ## Approval
 
-Owner/accountant D-08 and provider unit D-10/11; tax/legal D-17. No ledger, price engine, order, provider or monetary code is implemented by this ADR.
+Owner/accountant must approve D-08 and provider units D-10/11; tax/legal D-17 remain open. Local catalog pricing and supplier-cost exactness are covered by unit tests, but there is no order/payment ledger, FX, tax, fee or accounting reconciliation implementation. The code does not change this approval gate.

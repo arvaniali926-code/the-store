@@ -6,8 +6,10 @@ import { MediaService } from './media.service';
 import { AdminSessionGuard } from '../common/admin-session.guard';
 import { AdminCsrfGuard } from '../common/csrf.guard';
 import { RolesGuard } from '../common/roles.guard';
+import { InventoryModule } from '../inventory/inventory.module';
 
 @Module({
+  imports: [InventoryModule],
   controllers: [CatalogController, AdminCatalogController],
   providers: [CatalogService, MediaService, AdminSessionGuard, AdminCsrfGuard, RolesGuard],
   exports: [CatalogService, MediaService],

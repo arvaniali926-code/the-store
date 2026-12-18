@@ -44,8 +44,8 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Synthetic Catalog API')
-    .setDescription('Versioned catalog and administrator APIs. Seeded records are synthetic; this API does not expose stock, orders, payment, or supplier integrations.')
+    .setTitle('The Store Catalog, Supplier & Inventory API')
+    .setDescription('Versioned public catalog availability summaries and secured administrator supplier/inventory APIs. Supplier, cost and snapshot details are admin-only. There are no live supplier connections, orders, payments, or outbound alerts; demo catalog records are synthetic.')
     .setVersion('1.0.0')
     .addCookieAuth('store_admin_session', { type: 'apiKey', in: 'cookie' }, 'administrator-session')
     .build();

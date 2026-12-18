@@ -1,7 +1,7 @@
 # مقیاس‌پذیری و کارایی
 
-- **وضعیت:** strategy و thresholdهای موقت؛ SKU، کاربر همزمان، peak traffic، workload و بودجه تعیین نشده‌اند.
-- **نسخه / تاریخ:** 1.0 / 2026-12-18
+- **وضعیت:** strategy و thresholdهای production موقت‌اند؛ local M4/5 catalog/supplier/inventory schema و runtime دارد، اما SKU واقعی، concurrency، peak traffic، workload و بودجه تعیین نشده‌اند.
+- **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **اصل:** ظرفیت را اندازه‌گیری کن؛ از microservice/infra هزینه‌بر بدون evidence پرهیز کن.
 
 ## رشد مرحله‌ای پیشنهادی
@@ -35,4 +35,4 @@ Search مستقل وقتی PostgreSQL FTS بعد از relevance/typo/tail/latenc
 
 ## ارزیابی فعلی
 
-هیچ load/performance test، DB schema/index، cache، worker، CDN یا runtime وجود ندارد. نتایج prototype تنها browser layout/interaction review است؛ performance production را اثبات نمی‌کند. Threshold نهایی و هزینه نیازمند مالک/تیم/میزبان منتخب‌اند.
+هیچ load/performance benchmark اجرا نشده است؛ schema/index و runtime local M4/5 وجود دارند، اما cache، worker/outbox و CDN نداریم. build و prototype layout review performance Production را اثبات نمی‌کنند. threshold نهایی و هزینه نیازمند مالک/تیم/میزبان منتخب‌اند.
