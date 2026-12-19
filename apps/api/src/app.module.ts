@@ -11,6 +11,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { CustomerModule } from './customers/customer.module';
 import { CommerceModule } from './commerce/commerce.module';
 import { AdminOpsModule } from './admin-ops/admin-ops.module';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { AdminOpsModule } from './admin-ops/admin-ops.module';
     CustomerModule,
     CommerceModule,
     AdminOpsModule,
+    IntelligenceModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

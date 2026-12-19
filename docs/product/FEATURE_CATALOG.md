@@ -108,3 +108,9 @@
 - **P2 توسعه پیشرفته:** دستیار و جست‌وجوی معنایی، مقایسه/رتبه‌بندی هوشمند و تحلیل رفتاری پیشرفته.
 
 ترتیب و نقاط هم‌پوشانی فازها در [ROADMAP.md](ROADMAP.md) مشخص شده است. برای جلوگیری از ابهام، اولویت P0 به معنی «حداقل الزامی پیش از عرضه» است، نه این‌که همه کد آن فقط در یک مرحله ساخته شود.
+## Mission 10 — local store intelligence
+
+- `/assistant`: Persian RTL local product suggestions and support escalation. Deterministic term matching only; no model/provider. Candidates are published catalog records with known, potentially orderable availability.
+- Comparison displays catalog-backed technical specifications and missing values without guessing.
+- `/admin/intelligence`: protected read-only completeness audit.
+- No customer-history personalization, analytics-based recommendation, policy answers unsupported by approved sources, or autonomous store action is enabled.

@@ -46,7 +46,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   return <div className="shell page-shell">
     <header className="page-heading">
       <div><span className="eyebrow">کاتالوگ فنی · همهٔ رکوردها ساختگی</span><h1>{query ? `جست‌وجو برای «${query}»` : 'مدل‌های لپ‌تاپ نمونه'}</h1><p>فقط محصولات منتشرشده نشان داده می‌شوند؛ انتشار دربارهٔ موجودی یا امکان خرید چیزی نمی‌گوید.</p></div>
-      <span className="sample-count">{new Intl.NumberFormat('fa-IR').format(result.pagination.total)} مدل ساختگی</span>
+      <span className="sample-count"><Link href="/assistant">راهنمای محلی انتخاب لپ‌تاپ</Link> · {new Intl.NumberFormat('fa-IR').format(result.pagination.total)} مدل ساختگی</span>
     </header>
     <div className="catalog-layout">
       <aside className="filter-sidebar" aria-label="فیلترهای کاتالوگ">
