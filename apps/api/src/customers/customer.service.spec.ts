@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { CustomerOrderStatus } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 import { CustomerGuard } from './customer.guard';
 import { CustomerCsrfGuard } from './customer-csrf.guard';
 import { CustomerService } from './customer.service';
@@ -44,6 +45,20 @@ describe('customer account security', () => {
     expect(stored).not.toBe('correct-horse-battery');
     expect(stored).toMatch(/^\$2[aby]\$12\$/);
     expect(create.mock.calls[0][0].data.email).toBe('a@example.test');
+  });
+
+  it('changes password and revokes all sessions in one database transaction', async () => {
+    const passwordHash = await bcrypt.hash('old-test-password', 4);
+    const customerUpdate = vi.fn().mockResolvedValue({});
+    const revokeSessions = vi.fn().mockResolvedValue({ count: 2 });
+    const tx = { customer: { update: customerUpdate }, customerSession: { updateMany: revokeSessions } };
+    const transaction = vi.fn((work: (client: typeof tx) => Promise<unknown>) => work(tx));
+    const service = new CustomerService({ customer: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'cust-test', passwordHash }) }, $transaction: transaction } as never);
+    await service.changePassword('cust-test', 'old-test-password', 'new-test-password');
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(customerUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'cust-test' } }));
+    expect(await bcrypt.compare('new-test-password', customerUpdate.mock.calls[0][0].data.passwordHash)).toBe(true);
+    expect(revokeSessions).toHaveBeenCalledWith(expect.objectContaining({ where: { customerId: 'cust-test', revokedAt: null } }));
   });
 
   it('rejects duplicate account email before writing', async () => {

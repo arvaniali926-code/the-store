@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { ADMIN_CSRF_COOKIE, ADMIN_SESSION_COOKIE, AdminSessionGuard } from '../common/admin-session.guard';
 import { AdminCsrfGuard } from '../common/csrf.guard';
@@ -23,6 +24,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Create an administrator session' })
   @ApiBody({ type: LoginDto })

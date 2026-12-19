@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The `/api/v1/intelligence` endpoints are deterministic local code, not an LLM, agent, or external provider. Discovery uses only published catalog listing results (maximum 100 records), server-owned price/specification values, and availability. Results omit OUT_OF_STOCK, STALE, and UNKNOWN products and expose reasons/limitations from matching terms and missing specification fields. Comparison returns published catalog specification values and missing slugs only. Public support intentionally abstains and escalates: no approved policy knowledge base for returns, warranties, shipping, or payments exists in this repository, so it does not assert those policies. The admin catalog-quality endpoint is protected by admin session, CSRF, and role guards; it reports missing fields and observed availability without mutation.
+The `/api/v1/intelligence` endpoints are deterministic local code, not an LLM, agent, or external provider. Discovery uses only published catalog listing results (maximum 60 records), server-owned price/specification values, and availability. Results omit OUT_OF_STOCK, STALE, and UNKNOWN products and expose reasons/limitations from matching terms and missing specification fields. Comparison returns published catalog specification values and missing slugs only. Public support intentionally abstains and escalates: no approved policy knowledge base for returns, warranties, shipping, or payments exists in this repository, so it does not assert those policies. The admin catalog-quality endpoint is protected by admin session, CSRF, and role guards; it reports missing fields and observed availability without mutation.
 
 ## Provider boundary and future integration
 

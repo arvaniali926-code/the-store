@@ -22,7 +22,7 @@ export class SafeHttpExceptionFilter implements ExceptionFilter {
       if (typeof record.code === 'string') code = record.code;
       else code = status === 400 ? 'VALIDATION_ERROR' : status === 401 ? 'UNAUTHENTICATED' : status === 403 ? 'FORBIDDEN' : status === 404 ? 'NOT_FOUND' : status === 409 ? 'CONFLICT' : 'REQUEST_FAILED';
     }
-    if (status >= 500) console.error(JSON.stringify({ correlationId, path: request.path, method: request.method, message: exception instanceof Error ? exception.message : 'Unknown error' }));
+    if (status >= 500) console.error(JSON.stringify({ correlationId, path: request.path, method: request.method, status, errorType: exception instanceof Error ? exception.name : 'UnknownError' }));
     response.status(status).json({ error: { code, message, correlationId } });
   }
 }

@@ -11,7 +11,7 @@ export class IntelligenceService {
 
   async discover(input: unknown) {
     const request = this.validate(input);
-    const products = (await this.catalog.listPublicProducts({ page: '1', pageSize: '100', sort: 'newest' })).items;
+    const products = (await this.catalog.listPublicProducts({ page: '1', pageSize: '60', sort: 'newest' })).items;
     const criteria = this.extract(request);
     const suggestions = products
       .filter((p) => !unavailable.has(p.availability))
@@ -34,7 +34,7 @@ export class IntelligenceService {
   async compare(input: unknown) {
     if (!Array.isArray(input) || input.length < 2 || input.length > 4 || input.some(x => typeof x !== 'string' || x.length > 140)) throw new BadRequestException('برای مقایسه ۲ تا ۴ شناسهٔ محصول معتبر لازم است.');
     const wanted = [...new Set(input as string[])];
-    const items = (await this.catalog.listPublicProducts({ page: '1', pageSize: '100', sort: 'newest' })).items.filter(p => wanted.includes(p.slug));
+    const items = (await this.catalog.listPublicProducts({ page: '1', pageSize: '60', sort: 'newest' })).items.filter(p => wanted.includes(p.slug));
     return { mode: 'catalog-backed', items: items.map(p => ({ slug: p.slug, title: p.title, availability: p.availability, price: p.priceRange, specifications: (p.variants.find(v=>v.isDefault) ?? p.variants[0])?.specifications ?? [] })), missingSlugs: wanted.filter(s => !items.some(p=>p.slug===s)), notice: 'مقادیر فقط از مشخصات محصول منتشرشده آمده‌اند؛ «ثبت نشده» به‌معنای نامعلوم است، نه صفر.' };
   }
 

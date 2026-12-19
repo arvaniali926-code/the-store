@@ -11,7 +11,7 @@ import { RolesGuard } from '../common/roles.guard';
 export class AdminIntelligenceController {
  constructor(private readonly catalog: CatalogService) {}
  @Get('catalog-quality') async quality(){
-  const products=(await this.catalog.listPublicProducts({page:'1',pageSize:'100',sort:'newest'})).items;
+  const products=(await this.catalog.listPublicProducts({page:'1',pageSize:'60',sort:'newest'})).items;
   return {mode:'observed-catalog-audit',productsScanned:products.length,items:products.map(p=>{const v=p.variants.find(x=>x.isDefault)??p.variants[0];const fields=['cpu','processor','gpu','graphics','ram','memory','storage','ssd','display','screen','weight','battery'];const missing=fields.filter(k=>!v?.specifications.some(s=>`${s.key} ${s.label}`.toLocaleLowerCase().includes(k)));return {slug:p.slug,title:p.title,missingFields:missing,observedAvailability:p.availability};}).filter(x=>x.missingFields.length>0),notice:'فقط فقدان فیلدها در مشخصات محصول منتشرشده گزارش شده است؛ پیشنهاد تکمیل، واقعیت مشاهده‌شده نیست. هیچ رکوردی تغییر نمی‌کند.'};
  }
 }
