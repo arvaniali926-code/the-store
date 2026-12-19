@@ -115,6 +115,7 @@ model Customer {
   carts        CustomerCart[]
   orders       CustomerOrder[]
   wishlists    CustomerWishlist[]
+  orderEvents  CustomerOrderEvent[] @relation("CustomerOrderEventActor")
 }
 
 model CustomerSession {
@@ -196,10 +197,14 @@ model CustomerOrder {
   addressSnapshot Json
   idempotencyKey  String              @db.VarChar(100)
   createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  updatedAt              DateTime              @updatedAt
+  reservationCreatedAt   DateTime              @default(now())
+  reservationExpiresAt   DateTime
+  reservationReleasedAt DateTime?
   customer        Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
   address         CustomerAddress     @relation(fields: [addressId], references: [id], onDelete: Restrict)
   items           CustomerOrderItem[]
+  events          CustomerOrderEvent[]
 
   @@unique([customerId, idempotencyKey])
   @@index([customerId, createdAt])
@@ -209,7 +214,7 @@ model CustomerOrder {
 model CustomerOrderItem {
   id             String          @id @default(uuid()) @db.Uuid
   orderId        String          @db.Uuid
-  variantId      String?         @db.Uuid
+  variantId      String          @db.Uuid
   productId      String          @db.Uuid
   productName    String          @db.VarChar(240)
   variantLabel   String          @db.VarChar(140)
@@ -219,9 +224,25 @@ model CustomerOrderItem {
   lineTotalRial  BigInt
   currencyCode   String          @default("IRR") @db.VarChar(3)
   order          CustomerOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  variant        ProductVariant  @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
+}
+
+model CustomerOrderEvent {
+  id              String        @id @default(uuid()) @db.Uuid
+  orderId         String        @db.Uuid
+  actorCustomerId String?       @db.Uuid
+  eventType       String        @db.VarChar(40)
+  fromStatus      String?       @db.VarChar(32)
+  toStatus        String        @db.VarChar(32)
+  reason          String        @db.VarChar(240)
+  createdAt       DateTime      @default(now())
+  order           CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorCustomer   Customer?     @relation("CustomerOrderEventActor", fields: [actorCustomerId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@index([eventType, createdAt])
 }
 
 model Brand {

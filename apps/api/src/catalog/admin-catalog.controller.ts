@@ -10,7 +10,6 @@ import {
   Patch,
   Post,
   Put,
-  Query,
   Req,
   Res,
   UploadedFile,

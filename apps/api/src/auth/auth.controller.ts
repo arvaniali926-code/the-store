@@ -10,7 +10,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { ADMIN_CSRF_COOKIE, ADMIN_SESSION_COOKIE, AdminSessionGuard } from '../common/admin-session.guard';
 import { AdminCsrfGuard } from '../common/csrf.guard';

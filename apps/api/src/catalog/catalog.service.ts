@@ -9,7 +9,6 @@ import {
   AdminRole,
   CatalogPublicationStatus,
   Prisma,
-  SpecificationDefinition,
   SpecificationValueType,
   VerificationStatus,
 } from '@prisma/client';
@@ -502,8 +501,8 @@ export class CatalogService {
       if (!product) throw new NotFoundException('The requested catalog record was not found.');
       const beforeStatus = product.publicationStatus;
       let nextStatus: CatalogPublicationStatus;
-      let publishedAt = product.publishedAt;
-      let publishedById = product.publishedById;
+      let publishedAt: Date | null;
+      let publishedById: string | null;
 
       if (transition === 'submit') {
         if (product.publicationStatus !== CatalogPublicationStatus.DRAFT && product.publicationStatus !== CatalogPublicationStatus.ARCHIVED) {

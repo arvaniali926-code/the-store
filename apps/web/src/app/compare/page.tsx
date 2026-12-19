@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ProductCard } from '@/components/product-card';
 import { LaptopArtwork } from '@/components/laptop-artwork';
 import { formatAvailability, formatSpecification, formatToman, priceRangeLabel } from '@/lib/format';
 import type { PublicProduct } from '@/lib/types';

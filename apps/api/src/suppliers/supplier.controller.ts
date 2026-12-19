@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { AdminRole, SupplierStatus, SnapshotVerificationStatus } from '@prisma/client';
+import { AdminRole, SupplierStatus } from '@prisma/client';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AdminSessionGuard } from '../common/admin-session.guard';
 import { AdminCsrfGuard } from '../common/csrf.guard';

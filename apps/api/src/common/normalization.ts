@@ -20,7 +20,7 @@ export function normalizeSearch(input: string): string {
     .normalize('NFKC')
     .replace(/[يى]/g, 'ی')
     .replace(/ك/g, 'ک')
-    .replace(/[\u200c\u200d\u0640]/g, ' ')
+    .replace(/\u200c|\u200d|\u0640/g, ' ')
     .replace(/[\u200e\u200f]/g, '')
     .toLocaleLowerCase('fa-IR')
     .replace(/\s+/g, ' ')

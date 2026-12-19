@@ -169,7 +169,7 @@ export class MediaService {
         buffer,
         mimeType,
         sizeBytes,
-        etag: `W/\"${createdAt.getTime().toString(16)}-${sizeBytes.toString(16)}\"`,
+        etag: `W/"${createdAt.getTime().toString(16)}-${sizeBytes.toString(16)}"`,
         cacheControl: 'public, max-age=86400, immutable',
       };
     } catch {
