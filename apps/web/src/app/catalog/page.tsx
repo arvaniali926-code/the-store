@@ -5,7 +5,7 @@ import { getBrands, getCategories, getProducts, getSpecificationFilters, hasCata
 import type { PublicSpecificationFilter } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'کاتالوگ نمونه لپ‌تاپ' };
+export const metadata: Metadata = { title: 'فهرست لپ‌تاپ‌ها', description: 'جست‌وجو و فیلتر محصولات منتشرشده بر اساس برند، دسته‌بندی، مشخصات فنی و قیمت.', alternates: { canonical: '/catalog' }, robots: { index: false, follow: true } };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 function first(value: string | string[] | undefined): string {
@@ -31,9 +31,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const minPrice = first(params.minPriceToman);
   const maxPrice = first(params.maxPriceToman);
   const sort = first(params.sort) || 'newest';
+  const currentPage = first(params.page) || '1';
   const specs = hiddenSpecValues(params);
   const queryParams = new URLSearchParams();
-  for (const [key, value] of Object.entries({ q: query, category: selectedCategory, brand: selectedBrand, minPriceToman: minPrice, maxPriceToman: maxPrice, sort })) if (value) queryParams.set(key, value);
+  for (const [key, value] of Object.entries({ q: query, category: selectedCategory, brand: selectedBrand, minPriceToman: minPrice, maxPriceToman: maxPrice, sort, page: currentPage, pageSize: '12' })) if (value) queryParams.set(key, value);
   for (const [key, value] of specs) queryParams.set(key, value);
   const [result, categories, brands, specFilters] = await Promise.all([
     getProducts(queryParams.toString()),
@@ -51,7 +52,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <aside className="filter-sidebar" aria-label="فیلترهای کاتالوگ">
         <form action="/catalog" method="get" className="filter-form">
           {query ? <input type="hidden" name="q" value={query} /> : null}
-          {specs.map(([key, value]) => specFilters.items.some((item) => `spec_${item.key}` === key) ? <input key={key} type="hidden" name={key} value={value} /> : null)}
           <div className="filter-head"><h2>فیلترها</h2>{hasFilters ? <Link href="/catalog">پاک‌کردن</Link> : null}</div>
           <label className="filter-field"><span>دسته‌بندی</span><select name="category" defaultValue={selectedCategory}><option value="">همهٔ دسته‌ها</option>{categories.map((category) => <option value={category.slug} key={category.slug}>{category.name}</option>)}</select></label>
           <label className="filter-field"><span>برند آزمایشی</span><select name="brand" defaultValue={selectedBrand}><option value="">همهٔ برندها</option>{brands.map((brand) => <option value={brand.slug} key={brand.slug}>{brand.name}</option>)}</select></label>

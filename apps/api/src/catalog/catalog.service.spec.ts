@@ -112,6 +112,16 @@ function adminPriceRecord(amountRial: bigint, history: Array<Record<string, unkn
 }
 
 describe('public catalog response projection', () => {
+  it('builds filter choices from published product values, not configured but unused enum options', async () => {
+    const prisma = {
+      category: { findUnique: vi.fn().mockResolvedValue(null) },
+      specificationDefinition: { findMany: vi.fn().mockResolvedValue([{ id: 'cpu-definition', key: 'cpuFamily', label: 'پردازنده', groupKey: 'performance', valueType: SpecificationValueType.TEXT, unitCode: null }]) },
+      productSpecification: { findMany: vi.fn().mockResolvedValue([{ valueText: 'پردازندهٔ نمونه A', valueInteger: null, valueDecimal: null, valueBoolean: null }, { valueText: 'پردازندهٔ نمونه B', valueInteger: null, valueDecimal: null, valueBoolean: null }, { valueText: 'پردازندهٔ نمونه A', valueInteger: null, valueDecimal: null, valueBoolean: null }]) },
+    } as unknown as PrismaService;
+    const response = await new CatalogService(prisma).listPublicFilters();
+    expect(response.items).toEqual([{ key: 'cpuFamily', label: 'پردازنده', groupKey: 'performance', valueType: 'TEXT', unitCode: null, options: ['پردازندهٔ نمونه A', 'پردازندهٔ نمونه B'] }]);
+    expect(prisma.productSpecification.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ definitionId: 'cpu-definition' }) }));
+  });
   it('projects only approved public fields from records containing private values', async () => {
     const record = publicRecord();
     const prisma = { product: { findFirst: vi.fn().mockResolvedValue(record) } } as unknown as PrismaService;

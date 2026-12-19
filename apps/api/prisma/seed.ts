@@ -44,7 +44,7 @@ const categories = [
 ];
 
 const definitionSeeds = [
-  { key: 'cpuFamily', label: 'خانوادهٔ پردازنده', groupKey: 'performance', valueType: SpecificationValueType.TEXT, unitCode: null, isFilterable: false, options: null, required: true, sortOrder: 10 },
+  { key: 'cpuFamily', label: 'خانوادهٔ پردازنده', groupKey: 'performance', valueType: SpecificationValueType.TEXT, unitCode: null, isFilterable: true, options: null, required: true, sortOrder: 10 },
   { key: 'ramGb', label: 'حافظهٔ رم', groupKey: 'memory', valueType: SpecificationValueType.INTEGER, unitCode: 'GB', isFilterable: true, options: ['8', '16', '32', '64'], required: true, sortOrder: 20 },
   { key: 'storageGb', label: 'حافظهٔ ذخیره‌سازی', groupKey: 'memory', valueType: SpecificationValueType.INTEGER, unitCode: 'GB', isFilterable: true, options: ['256', '512', '1024', '2048'], required: true, sortOrder: 30 },
   { key: 'screenInches', label: 'اندازهٔ نمایشگر', groupKey: 'display', valueType: SpecificationValueType.DECIMAL, unitCode: 'IN', isFilterable: true, options: ['13.3', '14', '15.6', '16'], required: true, sortOrder: 40 },

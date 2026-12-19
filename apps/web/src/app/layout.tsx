@@ -3,11 +3,12 @@ import './globals.css';
 import { SampleNotice } from '@/components/sample-notice';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { STORE_NAME } from '@/lib/store-config';
 
 export const metadata: Metadata = {
   title: {
-    default: 'فروشگاه لپ‌تاپ | کاتالوگ نمونه',
-    template: '%s | فروشگاه لپ‌تاپ نمونه',
+    default: `${STORE_NAME} | فروشگاه لپ‌تاپ`,
+    template: `%s | ${STORE_NAME}`,
   },
   description: 'نمونهٔ فنی کاتالوگ فارسی لپ‌تاپ با داده‌های ساختگی؛ فاقد موجودی، خرید و خدمات واقعی.',
   robots: { index: false, follow: false },

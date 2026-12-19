@@ -231,17 +231,26 @@ export class CatalogService {
         ...(category ? { categories: { some: { categoryId: category.id } } } : {}),
       },
       orderBy: [{ groupKey: 'asc' }, { sortOrder: 'asc' }, { label: 'asc' }],
-      select: { key: true, label: true, groupKey: true, valueType: true, unitCode: true, enumOptions: true },
+      select: { id: true, key: true, label: true, groupKey: true, valueType: true, unitCode: true },
     });
-    return {
-      items: definitions.map((definition) => ({
-        ...definition,
-        options: Array.isArray(definition.enumOptions)
-          ? definition.enumOptions.filter((item): item is string => typeof item === 'string')
-          : [],
-        enumOptions: undefined,
-      })),
-    };
+    const items = await Promise.all(definitions.map(async (definition) => {
+      const values = await this.prisma.productSpecification.findMany({
+        where: {
+          definitionId: definition.id,
+          variant: {
+            isActive: true,
+            priceRial: { not: null },
+            OR: [{ priceValidUntil: null }, { priceValidUntil: { gt: new Date() } }],
+            product: { ...PUBLISHED_NOW, ...(category ? { categoryId: category.id } : {}) },
+          },
+        },
+        select: { valueText: true, valueInteger: true, valueDecimal: true, valueBoolean: true },
+        take: 500,
+      });
+      const options = [...new Set(values.map((value) => value.valueText ?? value.valueInteger?.toString() ?? value.valueDecimal?.toString() ?? (value.valueBoolean === null ? null : String(value.valueBoolean))).filter((value): value is string => value !== null))].sort((a, b) => a.localeCompare(b, 'fa'));
+      return { key: definition.key, label: definition.label, groupKey: definition.groupKey, valueType: definition.valueType, unitCode: definition.unitCode, options };
+    }));
+    return { items };
   }
 
   async getPublicMedia(mediaId: string) {
