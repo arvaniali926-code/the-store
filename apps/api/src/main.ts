@@ -45,7 +45,7 @@ async function bootstrap(): Promise<void> {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('The Store Catalog, Supplier & Inventory API')
-    .setDescription('Versioned public catalog availability summaries and secured administrator supplier/inventory APIs. Supplier, cost and snapshot details are admin-only. There are no live supplier connections, orders, payments, or outbound alerts; demo catalog records are synthetic.')
+    .setDescription('Versioned catalog, customer trial orders, local payment simulation, shipment records, after-sales requests, and secured administrator commerce/supplier/inventory APIs. No bank, carrier, supplier, or outbound notification provider is connected; demo data are synthetic.')
     .setVersion('1.0.0')
     .addCookieAuth('store_admin_session', { type: 'apiKey', in: 'cookie' }, 'administrator-session')
     .build();

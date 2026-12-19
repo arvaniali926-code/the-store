@@ -59,7 +59,58 @@ enum InventoryDiscrepancyStatus {
 enum CustomerOrderStatus {
   PENDING
   AWAITING_PAYMENT
+  CONFIRMED
   CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentEventType {
+  CREATED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum ShippingStatus {
+  NOT_SHIPPED
+  PREPARING
+  READY_FOR_PICKUP
+  SHIPPED
+  IN_TRANSIT
+  DELIVERED
+  DELIVERY_FAILED
+  RETURNED
+  CANCELLED
+}
+
+enum AfterSalesType {
+  SUPPORT
+  RETURN
+  EXCHANGE
+  WARRANTY_REVIEW
+}
+
+enum AfterSalesStatus {
+  OPEN
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WAITING_FOR_CUSTOMER
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
 }
 
 model AdminUser {
@@ -114,6 +165,8 @@ model Customer {
   addresses    CustomerAddress[]
   carts        CustomerCart[]
   orders       CustomerOrder[]
+  payments     Payment[]
+  afterSales   AfterSalesCase[]
   wishlists    CustomerWishlist[]
   orderEvents  CustomerOrderEvent[] @relation("CustomerOrderEventActor")
 }
@@ -205,6 +258,9 @@ model CustomerOrder {
   address         CustomerAddress     @relation(fields: [addressId], references: [id], onDelete: Restrict)
   items           CustomerOrderItem[]
   events          CustomerOrderEvent[]
+  payments        Payment[]
+  shipments       Shipment[]
+  afterSales      AfterSalesCase[]
 
   @@unique([customerId, idempotencyKey])
   @@index([customerId, createdAt])
@@ -631,4 +687,132 @@ model InventoryAlertRule {
   updatedBy   AdminUser? @relation("AlertRuleUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([isActive, key])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @db.Uuid
+  customerId        String        @db.Uuid
+  provider          String        @default("LOCAL_SIMULATOR") @db.VarChar(40)
+  status            PaymentStatus @default(PENDING)
+  amountMinor       BigInt
+  currencyCode      String        @db.VarChar(3)
+  idempotencyKey    String        @db.VarChar(100)
+  providerReference String?       @db.VarChar(120)
+  failureCode       String?       @db.VarChar(60)
+  refundedMinor     BigInt        @default(0)
+  createdAt         DateTime      @default(now())
+  confirmedAt       DateTime?
+  failedAt          DateTime?
+  refundedAt        DateTime?
+  order             CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  customer          Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  events            PaymentEvent[]
+
+  @@unique([customerId, idempotencyKey])
+  @@unique([provider, providerReference])
+  @@index([orderId, createdAt])
+  @@index([status, createdAt])
+}
+
+model PaymentEvent {
+  id          String           @id @default(uuid()) @db.Uuid
+  paymentId   String           @db.Uuid
+  eventType   PaymentEventType
+  fromStatus  PaymentStatus?
+  toStatus    PaymentStatus
+  amountMinor BigInt?
+  errorCode   String?          @db.VarChar(60)
+  idempotencyKey String?       @db.VarChar(100)
+  createdAt   DateTime         @default(now())
+  payment     Payment          @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([paymentId, idempotencyKey])
+  @@index([paymentId, createdAt])
+}
+
+model ShippingMethod {
+  id             String     @id @default(uuid()) @db.Uuid
+  code           String     @unique @db.VarChar(40)
+  name           String     @db.VarChar(100)
+  carrierLabel   String     @db.VarChar(100)
+  feeMinor       BigInt
+  currencyCode   String     @default("IRR") @db.VarChar(3)
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  shipments      Shipment[]
+}
+
+model Shipment {
+  id              String         @id @default(uuid()) @db.Uuid
+  orderId         String         @db.Uuid
+  shippingMethodId String        @db.Uuid
+  status          ShippingStatus @default(NOT_SHIPPED)
+  recipientSnapshot Json
+  carrierLabel    String         @db.VarChar(100)
+  feeMinor       BigInt
+  currencyCode   String         @default("IRR") @db.VarChar(3)
+  trackingCode    String?        @db.VarChar(120)
+  idempotencyKey  String         @db.VarChar(100)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  order           CustomerOrder  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  shippingMethod  ShippingMethod @relation(fields: [shippingMethodId], references: [id], onDelete: Restrict)
+  events          ShipmentEvent[]
+
+  @@unique([orderId, idempotencyKey])
+  @@index([orderId, createdAt])
+  @@index([status, updatedAt])
+}
+
+model ShipmentEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  shipmentId  String         @db.Uuid
+  fromStatus  ShippingStatus?
+  toStatus    ShippingStatus
+  note        String?        @db.VarChar(500)
+  actorAdminId String?       @db.Uuid
+  createdAt   DateTime       @default(now())
+  shipment    Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, createdAt])
+}
+
+model AfterSalesCase {
+  id              String          @id @default(uuid()) @db.Uuid
+  orderId         String          @db.Uuid
+  customerId      String          @db.Uuid
+  type            AfterSalesType
+  status          AfterSalesStatus @default(OPEN)
+  reason          String          @db.VarChar(120)
+  description     String          @db.VarChar(4000)
+  evidenceUrls    Json?
+  idempotencyKey  String          @db.VarChar(100)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  order           CustomerOrder   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  customer        Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  activities      AfterSalesActivity[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model AfterSalesActivity {
+  id          String          @id @default(uuid()) @db.Uuid
+  caseId      String          @db.Uuid
+  fromStatus  AfterSalesStatus?
+  toStatus    AfterSalesStatus?
+  message     String          @db.VarChar(4000)
+  internal    Boolean         @default(false)
+  actorType   String          @db.VarChar(20)
+  actorId     String?         @db.Uuid
+  createdAt   DateTime        @default(now())
+  supportCase AfterSalesCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
 }

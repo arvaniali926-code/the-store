@@ -1,6 +1,6 @@
-# قراردادهای API نسخه‌دار و پیاده‌سازی Mission 5–7
+# قراردادهای API نسخه‌دار و پیاده‌سازی Mission 5–8
 
-- **وضعیت:** مسیر عمومی catalog، endpointهای مدیریتی supplier/inventory و مسیرهای مشتری/سبد/سفارش آزمایشی در `/api/v1` پیاده‌سازی شده‌اند؛ پرداخت/provider integration ساخته نشده است.
+- **وضعیت:** مسیر عمومی catalog، endpointهای مدیریتی supplier/inventory، مسیرهای مشتری/سبد/سفارش، simulator پرداخت محلی، ارسال و خدمات پس از فروش در `/api/v1` پیاده‌سازی شده‌اند؛ هیچ PSP/carrier واقعی متصل نیست.
 - **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **قاعده:** API مرورگر منبع حقیقت قیمت/موجودی/مجوز نیست؛ تصمیم حساس در backend مالک دامنه است. پاسخ عمومی availability فقط state کلی دارد و دادهٔ خصوصی تأمین‌کننده/هزینه را افشا نمی‌کند.
 
@@ -16,9 +16,12 @@
 | Catalog Admin | `/admin/catalog/...` | Mission 4; همان نشست/RBAC/CSRF و audit موجود |
 | Supplier Admin | `/admin/suppliers`, `/categories`, `/variants`, `/{id}/offers`, `/{id}/offers/{offerId}/cost`, `.../cost-history`, `.../snapshots` | RBAC: هزینه/تماس فقط `SUPPLIER_MANAGER` یا `STORE_ADMIN`; snapshot entry/review همچنین `INVENTORY_MANAGER`; pagination, validation, audit |
 | Inventory Admin | `/admin/inventory`, `/{variantId}`, `/{variantId}/movements`, `/{variantId}/discrepancies`, `/policy`, `/discrepancies`, `/alerts`, `/alert-rules` | `INVENTORY_VIEWER/MANAGER` یا `STORE_ADMIN`; mutation فقط manager/admin؛ transaction، reference و audit |
-| Cart/checkout | `/carts`, `/checkout/quotes`, `/orders` | ساخته نشده؛ idempotency، expiry، revalidation و policy مالک لازم است |
-| Customer/payment/shipping | `/me`, `/orders/{id}/payment-attempts`, callbacks | ساخته نشده؛ مالکیت، signature/replay، provider و سیاست حقوقی هنوز بازند |
+| Customer cart/checkout/orders | `/customer/cart`, `/customer/checkout`, `/customer/orders` | پیاده‌شده با owner-scoping، exact amount revalidation، idempotency و reservation expiry; trial-only |
+| Customer payment/shipping/after-sales | `/customer/orders/{id}/payments`, `/payments/simulate`, `/shipments`, `/after-sales` | simulator محلی، customer ownership/CSRF و وضعیت‌ها ساخته شده؛ real provider/webhook/fulfillment ارتباط ندارند |
+| Admin commerce | `/admin/commerce/payments`, `/refunds`, `/shipping-methods`, `/shipments`, `/after-sales` | فقط `STORE_ADMIN` + session + CSRF؛ audit برای تغییرات؛ هیچ refund واقعی/حمل‌کنندهٔ بیرونی نیست |
 | Supplier source | `SupplierSourceAdapter` interface | interface آینده فقط؛ implementation، credential، polling، import، callback و outbound اتصال ندارند |
+
+Mission 8 payment amount is read from the persisted order in the backend; browser supplies only a local simulator outcome and idempotency key. Successful simulation and order confirmation are one transaction. Refund operations use integer amount, unique event idempotency and immutable audit, but do not move funds. Shipment charges are metadata snapshots and are not included in checkout. Return/warranty/shipping commercial policy remains open. See [Mission 8 architecture](payments-shipping-after-sales.md).
 
 APIهای M5 همه پشت `AdminSessionGuard`, `AdminCsrfGuard`, `RolesGuard` موجود و validation سراسری‌اند. CATALOG-only roleها permission supplier/inventory نمی‌گیرند. APIهای عمومی هرگز endpoint هزینه/تماس/offer/snapshot ندارند. این پیاده‌سازی مجوز business/order/real integration یا فروش نیست.
 

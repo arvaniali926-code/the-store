@@ -1,9 +1,9 @@
 # معماری و زیرساخت — مأموریت‌های ۳ تا ۶
 
-- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 کاتالوگ، Mission 5 مدیریت محلی تأمین/موجودی، Mission 6 storefront و Mission 7 حساب/سبد/سفارش آزمایشی را برای محیط محلی پیاده کرده‌اند. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
+- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 کاتالوگ، Mission 5 مدیریت محلی تأمین/موجودی، Mission 6 storefront، Mission 7 حساب/سبد/رزرو آزمایشی و Mission 8 زیرساخت محلی پرداخت شبیه‌سازی‌شده/ارسال/پس از فروش را پیاده کرده‌اند. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
 - **تاریخ:** 2026-12-18
 - **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، و پیاده‌سازی محلی کاتالوگ، مدیریت تأمین‌کننده، ledger موجودی و تجربهٔ عمومی مشتری در Mission 4–7.
-- **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. Mission 5 سفارش، سبد، پرداخت، مشتری، fulfillment، integration واقعی یا اعلان بیرونی نمی‌سازد.
+- **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. Mission 8 تنها simulator پرداخت و برچسب‌های حمل‌ونقل محلی دارد؛ هیچ پول واقعی، سرویس حمل واقعی یا اعلان بیرونی در کار نیست.
 
 ## مرزهای قطعی و مبنای کار
 
@@ -31,6 +31,7 @@ Mission 2 prototype در `../design/prototype/` دست‌نخورده می‌م�
 | 14 | [بین‌المللی‌سازی](internationalization.md) | locale، بازار، ارز، RTL و دادهٔ فنی |
 | 15 | [ارزیابی فناوری](technology-assessment.md) | ارزیابی candidate stack و جایگزین‌ها |
 | 16 | [ثبت تصمیم‌ها و موارد باز](decision-register.md) | وضعیت هر پیشنهاد، وابستگی و approval لازم |
+| 17 | [پرداخت، ارسال و پس از فروش Mission 8](payments-shipping-after-sales.md) | وضعیت‌ها، adapter محلی، APIها، audit و محدودیت‌ها |
 
 ## ADRهای مستقل و نمودارها
 
@@ -51,7 +52,7 @@ Mission 2 prototype در `../design/prototype/` دست‌نخورده می‌م�
 
 `apps/web` شامل storefront فارسی، پنل کاتالوگ و دو بخش مدیریتی تأمین‌کنندگان/موجودی است. `apps/api` شامل API نسخه‌دار، نشست/RBAC/CSRF موجود، CRUD کاتالوگ، supplier categories/offers/private cost history، snapshotهای دستی، inventory balance/ledger، discrepancy، alert rules و public availability status است. Schema/migrationهای Prisma در `apps/api/prisma` هستند؛ seed فقط کاتالوگ ساختگی می‌سازد و supplier/stock/cost/snapshot آزمایشی seed نشده‌اند. دمو از PGlite محلی در `tools/dev-pglite.mjs` استفاده می‌کند؛ فایل‌های runtime در `.local/` و خارج از Git‌اند.
 
-هیچ supplier واقعی، import، credential، scheduler/polling، order/cart/payment/customer/shipping/PSP، SMS/email/Telegram/webhook، production config، deployment یا سرویس پولی اضافه نشده است. `SupplierSourceAdapter` فقط interface آینده است؛ availability عمومی مقدار داخلی یا supplier/cost detail نمی‌دهد. جزئیات policy, fail-closed, status و مالکیت در [تأمین و موجودی](inventory-and-supply.md)، [مدل داده](data-model.md)، [قرارداد API](api-contracts.md) و ADRهای 0009–0011 است.
+هیچ supplier واقعی، import، credential، PSP/حمل‌کنندهٔ واقعی، SMS/email/Telegram/webhook، production config، deployment یا سرویس پولی اضافه نشده است. حساب/سفارش، رزرو، پرداخت محلی شبیه‌سازی‌شده، ثبت بسته و خدمات پس از فروش در این checkout حاضرند؛ fee حمل در سفارش جمع نمی‌شود و سیاست مرجوعی/گارانتی باز است. `SupplierSourceAdapter` فقط interface آینده است؛ availability عمومی مقدار داخلی یا supplier/cost detail نمی‌دهد. جزئیات policy, fail-closed, status و مالکیت در [تأمین و موجودی](inventory-and-supply.md)، [مدل داده](data-model.md)، [قرارداد API](api-contracts.md) و ADRهای 0009–0011 است.
 
 Docker/Compose در محیط این Mission نصب نیست؛ بنابراین migration روی PostgreSQL واقعی اجرا/تأیید نشده است. در 2026-12-18 migration/seed با runner PGlite smoke شد؛ Prisma validate/generate، typecheck، تست‌های API/Web، build و HTTP smoke اجرا شده‌اند. اجرای مرورگر و axe برای بخش‌های مدیریتی Mission 5 نیز به‌طور هدفمند انجام شد؛ جزئیات و محدودیت‌ها در [کیفیت و آزمون](quality-and-testing.md)، [توسعهٔ محلی](local-development.md) و [راهنمای عملیات M5](../operations/supplier-inventory.md) است. این شواهد production readiness، backup/restore، migration deployment یا رفتار قطعی PostgreSQL را ثابت نمی‌کنند.
 
@@ -60,4 +61,4 @@ Docker/Compose در محیط این Mission نصب نیست؛ بنابراین m
 - [نیازمندی‌های فنی محصول](../product/TECHNICAL_REQUIREMENTS.md)، [NFR](../product/NON_FUNCTIONAL_REQUIREMENTS.md)، [تصمیم‌های باز](../product/OPEN_DECISIONS.md)، [ریسک‌ها](../product/RISK_REGISTER.md)، [معیارهای پذیرش](../product/ACCEPTANCE_CRITERIA.md) و [نقشهٔ راه](../product/ROADMAP.md).
 - اسناد طراحی در `../design/`؛ به‌ویژه [طراحی واکنش‌گرا](../design/RESPONSIVE_DESIGN.md)، [دسترس‌پذیری](../design/ACCESSIBILITY.md)، [تصمیم‌های طراحی](../design/DESIGN_DECISIONS.md) و [prototype](../design/prototype/index.html).
 
-**گام بعدی:** مالک باید تصمیم‌های باز D-04…D-08، D-17…D-25 و D-29 را بررسی کند؛ به‌ویژه TTL، safety stock، supplier-sale policy، نقش‌ها و آزمون PostgreSQL واقعی. Mission 7 در branch فعال توسعه می‌یابد؛ push، merge و deploy انجام نشده و خارج از این تحویل‌اند. جزئیات حساب مشتری، سیاست reservation و محدودیت‌های checkout در [Mission 7](customer-orders.md) مستند است.
+**گام بعدی:** مالک باید تصمیم‌های باز D-04…D-08، D-10/D-11، D-15…D-20، D-23/D-29 را بررسی کند؛ به‌ویژه providerها، fee، shipment/returns/warranty policy و PostgreSQL واقعی. Mission 8 migration با موفقیت روی database تازهٔ local PGlite اجرا شد و API startup شد؛ این اثبات اجرای PostgreSQL واقعی نیست. دفعهٔ بعد browser binary و PostgreSQL محلی لازم‌اند. جزئیات حساب/reservation در [Mission 7](customer-orders.md) و پرداخت/ارسال/پس از فروش در [Mission 8](payments-shipping-after-sales.md) است. Push, merge و deploy انجام نشده‌اند.

@@ -271,7 +271,7 @@ export function AdminSupplierPanel() {
   if (!user.permissions.includes('supplier:read')) return <div className="shell page-shell"><div className="admin-state admin-error" role="alert">این نقش دسترسی مشاهدهٔ اطلاعات تأمین‌کننده را ندارد. دسترسی هزینهٔ خرید جداگانه محدود شده است.<Link href="/admin">بازگشت به مدیریت</Link></div></div>;
 
   return <div className="shell page-shell admin-domain-page">
-    <nav className="admin-domain-nav" aria-label="بخش‌های مدیریت"><Link href="/admin/catalog">کاتالوگ</Link><Link href="/admin/suppliers" aria-current="page">تأمین‌کنندگان</Link><Link href="/admin/inventory">موجودی</Link></nav>
+    <nav className="admin-domain-nav" aria-label="بخش‌های مدیریت"><Link href="/admin/catalog">کاتالوگ</Link><Link href="/admin/suppliers" aria-current="page">تأمین‌کنندگان</Link><Link href="/admin/inventory">موجودی</Link><Link href="/admin/commerce">پرداخت و ارسال</Link></nav>
     <header className="page-heading admin-domain-heading"><div><span className="eyebrow">مدیریت تأمین‌کنندگان · اطلاعات خصوصی مدیر</span><h1>تأمین‌کننده و پیشنهاد خرید</h1><p>هزینهٔ خرید با ارز و تاریخچهٔ مستقل نگهداری می‌شود؛ گزارش تأمین‌کننده هرگز رسید فیزیکی فروشگاه نیست.</p></div><span className="sample-count">بدون اتصال زنده</span></header>
     {error ? <div className="admin-alert admin-alert-error" role="alert">{error}</div> : null}
     {notice ? <div className="admin-alert admin-alert-success" role="status">{notice}</div> : null}

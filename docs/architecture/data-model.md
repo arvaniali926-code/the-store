@@ -1,6 +1,6 @@
 # مدل دادهٔ مفهومی و قواعد ذخیره‌سازی
 
-- **وضعیت:** schema و migrationهای کاتالوگ (M4)، تأمین/موجودی (M5) و حساب مشتری/سبد/سفارش آزمایشی (M7) در repository وجود دارند؛ دادهٔ عملیاتی/تأمین واقعی ایجاد یا وارد نشده است. پرداخت همچنان خارج از دامنه است.
+- **وضعیت:** schema و migrationهای catalog، supplier/inventory، customer/order و Mission 8 commerce foundations در repository هستند. تمام داده‌ها محلی/آزمایشی‌اند؛ هیچ اتصال پرداخت یا حمل واقعی وجود ندارد.
 - **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **منبع مرجع:** [نمودار ERD](diagrams/erd.md)، [تأمین و موجودی](inventory-and-supply.md)، [پول و قیمت](money-and-pricing.md).
 
@@ -23,15 +23,19 @@
 | Inventory | پیاده‌شده: `InventoryPolicy`, `InventoryBalance`, `InventoryLedger`, `InventoryDiscrepancy`, `InventoryAlertRule`; آینده/مفهومی: `InventoryLocation`, order-linked `StockReservation`, `StockReservationLine` |
 | Customer & cart | `Customer`, `Address`, `Cart`, `CartLine`, `Consent/Preference` |
 | Order | `SalesOrder`, `OrderLineSnapshot`, `OrderAddressSnapshot`, `OrderQuoteSnapshot`, `OrderEvent` |
-| Payment | `PaymentAttempt`, `PaymentEvent`, `RefundRequest`, `RefundTransaction`, `SettlementRecord` |
-| Fulfillment | `Shipment`, `CarrierEvent`, `ReturnRequest`, `WarrantyCase`, `Inspection/Disposition` |
+| Payment | Implemented locally: `Payment`, `PaymentEvent`; refund amount/status remains simulator-only. Settlement, real gateway references and bank records are out of scope. |
+| Fulfillment & after-sales | Implemented locally: `ShippingMethod`, multi-package `Shipment`, `ShipmentEvent`, `AfterSalesCase`, `AfterSalesActivity`; carrier operation, inspection/RMA and warranty policy remain open. |
 | Cross-cutting | `ContentVersion`, `AuditEvent`, `OutboxEvent`, `IdempotencyRecord` |
 
 این فهرست conceptual است؛ P1/حسابداری/حریم خصوصی می‌تواند دامنه را تغییر دهد. مدل tenant/multi-seller اضافه نمی‌شود مگر تصمیم صریح آینده.
 
 ## ERD و روابط
 
-منبع renderable Mermaid در [ERD](diagrams/erd.md) است. روابط اصلیِ پیاده‌شده: یک family چند SKU دارد؛ supplier offer و snapshot به variant/source متصل‌اند ولی موجودی فیزیکی نیستند؛ رسید فیزیکی پذیرفته‌شده و تعدیل شمارش مستند هرکدام با command جدا `InventoryLedger` می‌سازند؛ supplier snapshot هیچ‌کدام نیست. روابط سفارش، پرداخت، مشتری و fulfillment در ERD فقط target/future هستند و در schema این Mission وجود ندارند.
+منبع renderable Mermaid در [ERD](diagrams/erd.md) است. روابط اصلیِ پیاده‌شده: یک family چند SKU دارد؛ supplier offer و snapshot به variant/source متصل‌اند ولی موجودی فیزیکی نیستند؛ رسید فیزیکی پذیرفته‌شده و تعدیل شمارش مستند هرکدام با command جدا `InventoryLedger` می‌سازند؛ supplier snapshot هیچ‌کدام نیست. روابط سفارش/پرداخت/مشتری/بسته و after-sales مطابق schema محلی Mission 7/8 پیاده شده‌اند؛ provider، settlement، transport API و commercial returns هنوز خارج از دامنه‌اند.
+
+## پیاده‌سازی Mission 8: تجارت محلی پرداخت/ارسال/خدمات
+
+مدل‌ها و قیود واقعی Mission 8 در [مستند مستقل پرداخت و ارسال](payments-shipping-after-sales.md) هستند: `Payment/PaymentEvent`, `ShippingMethod/Shipment/ShipmentEvent`, `AfterSalesCase/AfterSalesActivity`. amountها integer `BIGINT` هستند؛ unique idempotency keys، checkهای مبلغ/بازپرداخت، foreign keys و history events دارند. `CONFIRMED` وضعیت تازه سفارش بعد از simulator-success transaction است؛ این هیچ وجهی را دریافت نمی‌کند. Fee ارسال به‌عنوان snapshot ذخیره می‌شود اما در total سفارش لحاظ نشده. برای دیدن وضعیت/تصمیم‌های تجاری باز، [OPEN_DECISIONS](../product/OPEN_DECISIONS.md) را ببینید.
 
 ## پیاده‌سازی Mission 5: جدول‌ها و قیود
 

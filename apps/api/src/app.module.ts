@@ -9,6 +9,7 @@ import { SupplierModule } from './suppliers/supplier.module';
 import { HealthController } from './common/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { CustomerModule } from './customers/customer.module';
+import { CommerceModule } from './commerce/commerce.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { CustomerModule } from './customers/customer.module';
     SupplierModule,
     InventoryModule,
     CustomerModule,
+    CommerceModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
