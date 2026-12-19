@@ -26,6 +26,8 @@ export async function SiteHeader({ query = '' }: { query?: string }) {
         {categories.slice(0, 5).map((category) => <Link key={category.slug} href={`/categories/${encodeURIComponent(category.slug)}`}>{category.name}</Link>)}
         <Link href="/compare">مقایسه</Link>
         <Link href="/wishlist">علاقه‌مندی‌ها</Link>
+        <Link href="/cart">سبد خرید</Link>
+        <Link href="/account">حساب کاربری</Link>
       </div>
       <span className="nav-note"><i aria-hidden="true" />مقایسهٔ مشخصات · وضعیت شفاف</span>
     </nav>

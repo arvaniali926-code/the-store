@@ -1,6 +1,6 @@
 # مدل تهدید و امنیت
 
-- **وضعیت:** threat model اولیه؛ Mission 4/5 از نشست/RBAC/CSRF موجود و Audit استفاده می‌کند و دسترسی خصوصی supplier/cost را محدود کرده است. تست نفوذ، privacy review، compliance یا certification انجام نشده.
+- **وضعیت:** threat model اولیه؛ Mission 4–7 از نشست/RBAC/CSRF استفاده می‌کنند و دسترسی مشتری/سفارش را owner-scope کرده‌اند. تست نفوذ، privacy review، compliance یا certification انجام نشده.
 - **نسخه / تاریخ:** 2.0 / 2026-12-18
 - **دامنه:** معماری آیندهٔ فروشگاه، پنل داخلی، API، DB، رسانه و اتصال‌های بالقوه. Prototype نمونه سیستم عملیاتی نیست.
 

@@ -15,8 +15,10 @@ function useSlugs(key: string) {
 }
 
 export function FavoriteButton({ slug, compact = false }: { slug: string; compact?: boolean }) {
-  const favorites = useSlugs(FAVORITES_KEY); const selected = favorites.includes(slug);
-  return <button type="button" className="guest-toggle" aria-pressed={selected} onClick={() => writeSlugs(FAVORITES_KEY, selected ? favorites.filter((item) => item !== slug) : [...favorites, slug])}>
+  const favorites = useSlugs(FAVORITES_KEY); const [accountSlugs,setAccountSlugs]=useState<string[]>([]);const selected = favorites.includes(slug)||accountSlugs.includes(slug);
+  useEffect(()=>{if(!document.cookie.includes('store_customer_csrf='))return;fetch('/api/v1/customer/wishlist',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).then((items:any[])=>setAccountSlugs(items.map(i=>i.product.slug))).catch(()=>undefined)},[]);
+  const toggle=async()=>{const csrf=document.cookie.split('; ').find(c=>c.startsWith('store_customer_csrf='))?.split('=').slice(1).join('=');if(csrf){const adding=!selected;const r=await fetch(`/api/v1/customer/wishlist/${encodeURIComponent(slug)}`,{method:adding?'POST':'DELETE',credentials:'same-origin',headers:{'x-csrf-token':decodeURIComponent(csrf)}});if(r.ok)setAccountSlugs(adding?[...accountSlugs,slug]:accountSlugs.filter(s=>s!==slug));return}writeSlugs(FAVORITES_KEY, selected ? favorites.filter((item) => item !== slug) : [...favorites, slug])};
+  return <button type="button" className="guest-toggle" aria-pressed={selected} onClick={()=>void toggle()}>
     <span aria-hidden="true">{selected ? '♥' : '♡'}</span>{compact ? <span className="sr-only">{selected ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}</span> : selected ? 'ذخیره‌شده' : 'علاقه‌مندی'}
   </button>;
 }

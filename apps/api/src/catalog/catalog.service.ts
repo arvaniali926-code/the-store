@@ -878,6 +878,7 @@ export class CatalogService {
       priceRange: minPrice !== null && maxPrice !== null ? { min: moneyView(minPrice), max: moneyView(maxPrice) } : null,
       availability: summarizeAvailability(activeVariants.map((variant) => availabilityByVariant.get(variant.id) ?? 'UNKNOWN')),
       variants: activeVariants.map((variant) => ({
+        id: variant.id,
         availability: availabilityByVariant.get(variant.id) ?? 'UNKNOWN',
         label: variant.label,
         partNumber: variant.partNumber,

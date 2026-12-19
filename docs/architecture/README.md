@@ -1,8 +1,8 @@
 # معماری و زیرساخت — مأموریت‌های ۳ تا ۶
 
-- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 کاتالوگ، Mission 5 مدیریت محلی تأمین/موجودی و Mission 6 storefront مشتری‌محور را برای محیط آزمایشی پیاده کرده‌اند. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
+- **وضعیت:** اسناد معماری Mission 3 همچنان پیشنهاد فنی‌اند؛ Mission 4 کاتالوگ، Mission 5 مدیریت محلی تأمین/موجودی، Mission 6 storefront و Mission 7 حساب/سبد/سفارش آزمایشی را برای محیط محلی پیاده کرده‌اند. انتخاب میزبان، اجرای production و تأیید تجاری/حقوقی انجام نشده است.
 - **تاریخ:** 2026-12-18
-- **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، و پیاده‌سازی محلی کاتالوگ، مدیریت تأمین‌کننده، ledger موجودی و تجربهٔ عمومی مشتری در Mission 4–6.
+- **دامنه:** معماری منطقی فروشگاه تک‌مالک لپ‌تاپ، قواعد داده و امنیت، و پیاده‌سازی محلی کاتالوگ، مدیریت تأمین‌کننده، ledger موجودی و تجربهٔ عمومی مشتری در Mission 4–7.
 - **قاعدهٔ مهم:** این اسناد نه مجوز راه‌اندازی تجاری‌اند، نه انتخاب/خرید سرویس، و نه تأیید نهایی ADRها. Mission 5 سفارش، سبد، پرداخت، مشتری، fulfillment، integration واقعی یا اعلان بیرونی نمی‌سازد.
 
 ## مرزهای قطعی و مبنای کار
@@ -60,4 +60,4 @@ Docker/Compose در محیط این Mission نصب نیست؛ بنابراین m
 - [نیازمندی‌های فنی محصول](../product/TECHNICAL_REQUIREMENTS.md)، [NFR](../product/NON_FUNCTIONAL_REQUIREMENTS.md)، [تصمیم‌های باز](../product/OPEN_DECISIONS.md)، [ریسک‌ها](../product/RISK_REGISTER.md)، [معیارهای پذیرش](../product/ACCEPTANCE_CRITERIA.md) و [نقشهٔ راه](../product/ROADMAP.md).
 - اسناد طراحی در `../design/`؛ به‌ویژه [طراحی واکنش‌گرا](../design/RESPONSIVE_DESIGN.md)، [دسترس‌پذیری](../design/ACCESSIBILITY.md)، [تصمیم‌های طراحی](../design/DESIGN_DECISIONS.md) و [prototype](../design/prototype/index.html).
 
-**گام بعدی:** مالک باید تصمیم‌های باز D-04…D-08، D-17…D-25 و D-29 را بررسی کند؛ به‌ویژه TTL، safety stock، supplier-sale policy، نقش‌ها و آزمون PostgreSQL واقعی. Mission 5 در branch فعال نگهداری می‌شود؛ push، merge، deploy و Mission 6 انجام نشده و خارج از این تحویل‌اند.
+**گام بعدی:** مالک باید تصمیم‌های باز D-04…D-08، D-17…D-25 و D-29 را بررسی کند؛ به‌ویژه TTL، safety stock، supplier-sale policy، نقش‌ها و آزمون PostgreSQL واقعی. Mission 7 در branch فعال توسعه می‌یابد؛ push، merge و deploy انجام نشده و خارج از این تحویل‌اند. جزئیات حساب مشتری، سیاست reservation و محدودیت‌های checkout در [Mission 7](customer-orders.md) مستند است.

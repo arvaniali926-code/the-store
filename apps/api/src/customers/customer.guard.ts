@@ -1,0 +1,5 @@
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { PrismaService } from '../prisma/prisma.service';
+export const CUSTOMER_COOKIE='store_customer_session'; export const CUSTOMER_CSRF='store_customer_csrf';
+@Injectable() export class CustomerGuard implements CanActivate { constructor(private prisma:PrismaService){} async canActivate(ctx:ExecutionContext){const req=ctx.switchToHttp().getRequest();const token=req.cookies?.[CUSTOMER_COOKIE];if(typeof token!=='string'||token.length<32)throw new UnauthorizedException('برای ادامه وارد حساب شوید.');const session=await this.prisma.customerSession.findUnique({where:{tokenHash:createHash('sha256').update(token).digest('hex')},include:{customer:true}});if(!session||session.revokedAt||session.expiresAt<=new Date())throw new UnauthorizedException('نشست منقضی شده است؛ دوباره وارد شوید.');req.customer={id:session.customerId,sessionId:session.id,csrfTokenHash:session.csrfTokenHash};return true;}}

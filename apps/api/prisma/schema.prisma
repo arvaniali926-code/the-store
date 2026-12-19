@@ -56,6 +56,12 @@ enum InventoryDiscrepancyStatus {
   RESOLVED
 }
 
+enum CustomerOrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  CANCELLED
+}
+
 model AdminUser {
   id              String          @id @default(uuid()) @db.Uuid
   email           String          @unique @db.VarChar(254)
@@ -94,6 +100,128 @@ model AdminSession {
 
   @@index([userId, expiresAt])
   @@index([expiresAt, revokedAt])
+}
+
+model Customer {
+  id           String             @id @default(uuid()) @db.Uuid
+  email        String             @unique @db.VarChar(254)
+  passwordHash String             @db.VarChar(100)
+  fullName     String             @db.VarChar(120)
+  phone        String?            @db.VarChar(20)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  sessions     CustomerSession[]
+  addresses    CustomerAddress[]
+  carts        CustomerCart[]
+  orders       CustomerOrder[]
+  wishlists    CustomerWishlist[]
+}
+
+model CustomerSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  customerId    String    @db.Uuid
+  tokenHash     String    @unique @db.VarChar(64)
+  csrfTokenHash String    @db.VarChar(64)
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  customer      Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, expiresAt])
+  @@index([expiresAt, revokedAt])
+}
+
+model CustomerAddress {
+  id            String          @id @default(uuid()) @db.Uuid
+  customerId    String          @db.Uuid
+  title         String          @db.VarChar(60)
+  recipientName String          @db.VarChar(120)
+  phone         String          @db.VarChar(20)
+  province      String          @db.VarChar(80)
+  city          String          @db.VarChar(80)
+  address       String          @db.VarChar(1000)
+  postalCode    String          @db.VarChar(10)
+  isDefault     Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  customer      Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orders        CustomerOrder[]
+
+  @@index([customerId, isDefault])
+}
+
+model CustomerCart {
+  id             String             @id @default(uuid()) @db.Uuid
+  customerId     String?            @unique @db.Uuid
+  guestTokenHash String?            @unique @db.VarChar(64)
+  updatedAt      DateTime           @updatedAt
+  customer       Customer?          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items          CustomerCartItem[]
+
+  @@index([updatedAt])
+}
+
+model CustomerCartItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  cartId    String         @db.Uuid
+  variantId String         @db.Uuid
+  quantity  Int
+  updatedAt DateTime       @updatedAt
+  cart      CustomerCart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+}
+
+model CustomerWishlist {
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
+  productId  String   @db.Uuid
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, productId])
+}
+
+model CustomerOrder {
+  id              String              @id @default(uuid()) @db.Uuid
+  orderNumber     String              @unique @db.VarChar(32)
+  customerId      String              @db.Uuid
+  addressId       String              @db.Uuid
+  status          CustomerOrderStatus @default(PENDING)
+  currencyCode    String              @default("IRR") @db.VarChar(3)
+  totalRial       BigInt
+  addressSnapshot Json
+  idempotencyKey  String              @db.VarChar(100)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  customer        Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  address         CustomerAddress     @relation(fields: [addressId], references: [id], onDelete: Restrict)
+  items           CustomerOrderItem[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model CustomerOrderItem {
+  id             String          @id @default(uuid()) @db.Uuid
+  orderId        String          @db.Uuid
+  variantId      String?         @db.Uuid
+  productId      String          @db.Uuid
+  productName    String          @db.VarChar(240)
+  variantLabel   String          @db.VarChar(140)
+  specifications Json
+  unitPriceRial  BigInt
+  quantity       Int
+  lineTotalRial  BigInt
+  currencyCode   String          @default("IRR") @db.VarChar(3)
+  order          CustomerOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
 }
 
 model Brand {
@@ -187,6 +315,7 @@ model Product {
   publishedBy           AdminUser?               @relation("ProductPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
   variants              ProductVariant[]
   media                 MediaAsset[]
+  wishlists             CustomerWishlist[]
 
   @@index([publicationStatus, updatedAt])
   @@index([brandId, publicationStatus])
@@ -211,6 +340,8 @@ model ProductVariant {
   updatedAt             DateTime               @updatedAt
   product               Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
   specifications        ProductSpecification[]
+  cartItems             CustomerCartItem[]
+  orderItems            CustomerOrderItem[]
   media                 MediaAsset[]
   priceHistory          PriceVersion[]
   supplierOffers         SupplierOffer[]

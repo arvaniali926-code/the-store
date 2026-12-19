@@ -32,6 +32,7 @@ export interface PublicSpecification {
 export type PublicAvailability = 'READY_TO_SHIP' | 'ORDERABLE' | 'OUT_OF_STOCK' | 'STALE' | 'UNKNOWN';
 
 export interface PublicVariant {
+  id: string;
   availability: PublicAvailability;
   label: string;
   partNumber: string | null;
