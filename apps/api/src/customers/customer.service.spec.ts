@@ -1,13 +1,23 @@
-import { ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { CustomerOrderStatus } from '@prisma/client';
 import { CustomerGuard } from './customer.guard';
 import { CustomerCsrfGuard } from './customer-csrf.guard';
 import { CustomerService } from './customer.service';
+import { CustomerController } from './customer.controller';
 
 const uuid = '10000000-0000-4000-8000-000000000001';
 
 describe('customer account security', () => {
+  it('configures login and registration throttles to five requests per minute', () => {
+    const limitKey = 'THROTTLER:LIMITdefault';
+    const ttlKey = 'THROTTLER:TTLdefault';
+    expect(Reflect.getMetadata(limitKey, CustomerController.prototype.register)).toBe(5);
+    expect(Reflect.getMetadata(ttlKey, CustomerController.prototype.register)).toBe(60_000);
+    expect(Reflect.getMetadata(limitKey, CustomerController.prototype.login)).toBe(5);
+    expect(Reflect.getMetadata(ttlKey, CustomerController.prototype.login)).toBe(60_000);
+  });
+
   it('stores only a bcrypt password hash on registration', async () => {
     const create = vi.fn().mockResolvedValue({ id: 'cust-1', email: 'a@example.test' });
     const prisma = { customer: { findUnique: vi.fn().mockResolvedValue(null), create } };
@@ -64,6 +74,88 @@ describe('customer account security', () => {
     const csrfRequest = { method: 'POST', cookies: { store_customer_csrf: 'a'.repeat(64) }, get: () => 'b'.repeat(64), customer: { csrfTokenHash: '0'.repeat(64) } };
     const csrfContext = { switchToHttp: () => ({ getRequest: () => csrfRequest }) } as never;
     expect(() => new CustomerCsrfGuard().canActivate(csrfContext)).toThrow(ForbiddenException);
+  });
+});
+
+describe('checkout validation and idempotency', () => {
+  const customerId = 'customer-a';
+  const addressId = '30000000-0000-4000-8000-000000000001';
+  const cartItems = [
+    { variantId: '20000000-0000-4000-8000-000000000001', quantity: 2 },
+    { variantId: '20000000-0000-4000-8000-000000000002', quantity: 1 },
+  ];
+  const address = { id: addressId, customerId, title: 'home', recipientName: 'test', phone: '000', province: 'x', city: 'y', address: 'z', postalCode: '000' };
+  const products = cartItems.map((item, index) => ({
+    id: item.variantId, productId: `40000000-0000-4000-8000-00000000000${index + 1}`, label: `variant-${index + 1}`,
+    priceRial: BigInt((index + 1) * 100), priceCurrencyCode: 'IRR', priceValidUntil: null, isActive: true,
+    product: { id: `40000000-0000-4000-8000-00000000000${index + 1}`, title: `item-${index + 1}` }, specifications: [],
+  }));
+
+  function checkoutHarness(options: { expectedTotal?: string; balanceShort?: boolean; existing?: object } = {}) {
+    const tx = {
+      customerOrder: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockImplementation(({ data }: { data: Record<string, any> }) => ({
+          id: uuid, orderNumber: data.orderNumber, customerId, status: CustomerOrderStatus.PENDING,
+          totalRial: data.totalRial, items: data.items.create, events: [],
+        })),
+      },
+      $queryRaw: vi.fn().mockResolvedValueOnce([{ id: 'cart-1' }]).mockImplementation(async (strings: TemplateStringsArray) => {
+        if (strings.join('').includes('UPDATE "InventoryBalance"')) {
+          if (options.balanceShort) return [];
+          return [{ variantId: products[0].id, onHand: 10, reserved: 1, quarantined: 0, damaged: 0, safetyStock: 0 }];
+        }
+        return [];
+      }),
+      customerCart: { findUnique: vi.fn().mockResolvedValue({ id: 'cart-1', items: cartItems.map((item) => ({ ...item, variant: {} })) }) },
+      productVariant: { findFirst: vi.fn().mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(products.find((p) => p.id === where.id))) },
+      inventoryLedger: { create: vi.fn() },
+      customerCartItem: { deleteMany: vi.fn() },
+    };
+    tx.customerCart.findUnique.mockResolvedValue({
+      id: 'cart-1', items: cartItems.map((item) => ({ ...item, variant: products.find((p) => p.id === item.variantId) })),
+    });
+    const order = options.existing ?? null;
+    const prisma = {
+      customerOrder: { findUnique: vi.fn().mockResolvedValue(order) },
+      customerAddress: { findFirst: vi.fn().mockResolvedValue(address) },
+      $transaction: vi.fn((callback: (client: unknown) => Promise<unknown>) => callback(tx)),
+    };
+    return { service: new CustomerService(prisma as never), tx, prisma };
+  }
+
+  it('rejects checkout when current catalog prices differ from the amount the customer confirmed', async () => {
+    const { service, tx } = checkoutHarness();
+    await expect(service.checkout(customerId, { addressId, idempotencyKey: 'drift-1', expectedTotalRial: '1' })).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.inventoryLedger.create).not.toHaveBeenCalled();
+    expect(tx.customerOrder.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects when stock is reduced before checkout and leaves no order or ledger entries', async () => {
+    const { service, tx } = checkoutHarness({ balanceShort: true });
+    await expect(service.checkout(customerId, { addressId, idempotencyKey: 'stock-1', expectedTotalRial: '400' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.customerOrder.create).not.toHaveBeenCalled();
+    expect(tx.inventoryLedger.create).not.toHaveBeenCalled();
+  });
+
+  it('reuses an existing order for repeated idempotency key requests without reserving again', async () => {
+    const existing = { id: uuid, orderNumber: 'M7-EXISTING', status: CustomerOrderStatus.PENDING, totalRial: 400n, items: [], events: [] };
+    const { service, prisma } = checkoutHarness({ existing });
+    const result = await service.checkout(customerId, { addressId, idempotencyKey: 'same-key', expectedTotalRial: '400' });
+    expect(result.orderNumber).toBe('M7-EXISTING');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('snapshots multi-item quantities and exact bigint total and records one reserve event per item', async () => {
+    const { service, tx } = checkoutHarness();
+    const result = await service.checkout(customerId, { addressId, idempotencyKey: 'multi-1', expectedTotalRial: '400' });
+    expect(result.totalRial).toBe('400');
+    expect(result.items).toHaveLength(2);
+    expect(result.items.map((line: { lineTotalRial: string }) => line.lineTotalRial)).toEqual(['200', '200']);
+    expect(tx.inventoryLedger.create).toHaveBeenCalledTimes(2);
+    expect(tx.customerOrder.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+      events: { create: expect.objectContaining({ eventType: 'RESERVATION_CREATED', toStatus: 'PENDING' }) },
+    }) }));
   });
 });
 
