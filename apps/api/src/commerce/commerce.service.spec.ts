@@ -13,14 +13,32 @@ const caseId = '50000000-0000-4000-8000-000000000001';
 const activeOrder = { id: orderId, customerId: cust, status: 'PENDING', reservationReleasedAt: null, reservationExpiresAt: new Date(Date.now() + 60_000), totalRial: 1234567890123n, currencyCode: 'IRR' };
 
 describe('commerce API access metadata', () => {
-  it('requires STORE_ADMIN on every management commerce route and customer guards on customer routes', () => {
-    expect(Reflect.getMetadata(REQUIRED_ROLES_KEY, AdminCommerceController)).toEqual([AdminRole.STORE_ADMIN]);
+  it('uses per-operation role boundaries and customer guards on customer routes', () => {
+    expect(Reflect.getMetadata(REQUIRED_ROLES_KEY, AdminCommerceController.prototype.refund)).toEqual([AdminRole.OWNER, AdminRole.STORE_ADMIN, AdminRole.FINANCE_MANAGER]);
+    expect(Reflect.getMetadata(REQUIRED_ROLES_KEY, AdminCommerceController.prototype.updateCase)).toContain(AdminRole.SUPPORT_AGENT);
     expect(Reflect.getMetadata('__guards__', AdminCommerceController)).toHaveLength(3);
     expect(Reflect.getMetadata('__guards__', CustomerCommerceController)).toHaveLength(2);
   });
 });
 
 describe('payment simulator and refunds', () => {
+  it('filters and paginates shipment administration while minimizing customer address data', async () => {
+    const findMany = vi.fn().mockResolvedValue([]), count = vi.fn().mockResolvedValue(0);
+    const service = new CommerceService({ shipment: { findMany, count } } as never);
+    const result = await service.shipments({ q: 'ORD-42', status: ShippingStatus.IN_TRANSIT, page: 2, pageSize: 10 });
+    expect(findMany.mock.calls[0][0]).toMatchObject({ where: { status: ShippingStatus.IN_TRANSIT, OR: expect.arrayContaining([{ order: { orderNumber: { contains: 'ORD-42', mode: 'insensitive' } } }]) }, skip: 10, take: 10 });
+    expect(findMany.mock.calls[0][0].select).not.toHaveProperty('recipientSnapshot');
+    expect(result.pagination).toEqual({ page: 2, pageSize: 10, total: 0, totalPages: 0 });
+  });
+
+  it('filters and paginates support cases without returning unnecessary authentication records', async () => {
+    const findMany = vi.fn().mockResolvedValue([]), count = vi.fn().mockResolvedValue(0);
+    const service = new CommerceService({ afterSalesCase: { findMany, count } } as never);
+    const result = await service.adminCases({ q: 'order-7', status: AfterSalesStatus.OPEN, type: AfterSalesType.RETURN, page: 2, pageSize: 10 });
+    expect(findMany.mock.calls[0][0]).toMatchObject({ where: { status: AfterSalesStatus.OPEN, type: AfterSalesType.RETURN, OR: expect.arrayContaining([{ order: { orderNumber: { contains: 'order-7', mode: 'insensitive' } } }]) }, skip: 10, take: 10 });
+    expect(findMany.mock.calls[0][0].select).not.toHaveProperty('idempotencyKey');
+    expect(result.pagination).toEqual({ page: 2, pageSize: 10, total: 0, totalPages: 0 });
+  });
   function simulatorHarness(outcome: 'SUCCESS' | 'FAILURE' | 'CANCEL' = 'SUCCESS') {
     const payment: any = { id: paymentId, orderId, customerId: cust, status: PaymentStatus.PROCESSING as PaymentStatus, amountMinor: activeOrder.totalRial, currencyCode: 'IRR', refundedMinor: 0n, events: [] as any[] };
     const tx = {

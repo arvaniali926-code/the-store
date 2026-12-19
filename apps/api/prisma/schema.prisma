@@ -39,6 +39,9 @@ enum AdminRole {
   ORDER_MANAGER
   SUPPORT_AGENT
   FINANCE_MANAGER
+  OWNER
+  ADMIN
+  PRODUCT_MANAGER
 }
 
 enum SupplierStatus {

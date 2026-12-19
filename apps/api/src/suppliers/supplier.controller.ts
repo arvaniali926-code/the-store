@@ -9,8 +9,9 @@ import { RequestWithAdmin } from '../common/request-with-admin';
 import { ArchiveSupplierDto, CreateSupplierCategoryDto, CreateSupplierDto, CreateSupplierOfferDto, ChangeSupplierCostDto, CreateSupplierSnapshotDto, ReviewSupplierSnapshotDto, SetSupplierStatusDto, UpdateSupplierDto, UpdateSupplierCategoryDto, UpdateSupplierOfferDto } from './supplier.dto';
 import { SupplierService } from './supplier.service';
 
-const supplierRoles = [AdminRole.SUPPLIER_MANAGER, AdminRole.STORE_ADMIN] as const;
-const snapshotRoles = [AdminRole.SUPPLIER_MANAGER, AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
+const supplierRoles = [AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPPLIER_MANAGER, AdminRole.STORE_ADMIN] as const;
+const snapshotRoles = [AdminRole.OWNER, AdminRole.SUPPLIER_MANAGER, AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
+const costRoles = [AdminRole.OWNER, AdminRole.SUPPLIER_MANAGER, AdminRole.STORE_ADMIN] as const;
 
 function pageValue(value: unknown, field: string, fallback: number, max: number): number {
   if (value === undefined || value === '') return fallback;
@@ -125,14 +126,14 @@ export class SupplierController {
   }
 
   @Patch(':id/offers/:offerId/cost')
-  @RequireRoles(...supplierRoles)
+  @RequireRoles(...costRoles)
   @ApiOperation({ summary: 'Append an exact-decimal purchase cost version; customer selling prices are not changed' })
   changeCost(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Param('offerId', new ParseUUIDPipe({ version: '4' })) offerId: string, @Body() dto: ChangeSupplierCostDto, @Req() request: RequestWithAdmin) {
     return this.suppliers.changeCost(id, offerId, dto, request.admin!.userId);
   }
 
   @Get(':id/offers/:offerId/cost-history')
-  @RequireRoles(...supplierRoles)
+  @RequireRoles(...costRoles)
   @ApiOperation({ summary: 'Read immutable supplier purchase cost history; never a public selling-price endpoint' })
   costHistory(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Param('offerId', new ParseUUIDPipe({ version: '4' })) offerId: string, @Query('page') page: unknown, @Query('pageSize') pageSize: unknown) {
     return this.suppliers.listCostHistory(id, offerId, pageValue(page, 'page', 1, 100000), pageValue(pageSize, 'pageSize', 25, 100));

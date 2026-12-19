@@ -9,6 +9,23 @@ import { CustomerController } from './customer.controller';
 const uuid = '10000000-0000-4000-8000-000000000001';
 
 describe('customer account security', () => {
+  it('admin cancellation only accepts pending orders and records a manager audit without bypassing reservations', async () => {
+    const confirmedTx = { $queryRaw: vi.fn().mockResolvedValue([{ id: uuid, status: CustomerOrderStatus.CONFIRMED, reservationReleasedAt: null }]) };
+    const denied = new CustomerService({ $transaction: vi.fn((work: (tx: any) => unknown) => work(confirmedTx)) } as never);
+    await expect(denied.adminCancelOrder('admin-1', uuid, 'موجودی کافی نیست')).rejects.toBeInstanceOf(ConflictException);
+
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValueOnce([{ id: uuid, status: CustomerOrderStatus.PENDING, reservationReleasedAt: null }]).mockResolvedValueOnce([{ variantId: 'variant-1', onHand: 8, reserved: 0, quarantined: 0, damaged: 0, safetyStock: 0 }]),
+      customerOrder: { findUnique: vi.fn().mockResolvedValue({ id: uuid, status: CustomerOrderStatus.PENDING, orderNumber: 'ORD-1', items: [{ variantId: 'variant-1', quantity: 2 }] }), updateMany: vi.fn().mockResolvedValue({ count: 1 }), findUniqueOrThrow: vi.fn().mockResolvedValue({ id: uuid, items: [], totalRial: 0n }) },
+      customerOrderEvent: { create: vi.fn() }, inventoryLedger: { create: vi.fn() }, auditEvent: { create: vi.fn() },
+    };
+    const service = new CustomerService({ $transaction: vi.fn((work: (client: any) => unknown) => work(tx)) } as never);
+    await service.adminCancelOrder('admin-1', uuid, 'موجودی کافی نیست');
+    expect(tx.customerOrder.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: uuid, status: CustomerOrderStatus.PENDING, reservationReleasedAt: null }, data: expect.objectContaining({ status: CustomerOrderStatus.CANCELLED }) }));
+    expect(tx.customerOrderEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ eventType: 'ADMIN_CANCELLED', toStatus: 'CANCELLED' }) }));
+    expect(tx.inventoryLedger.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ eventType: 'ORDER_RELEASE', reservedBefore: 2, reservedAfter: 0, reference: 'order:ORD-1' }) }));
+    expect(tx.auditEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ actorId: 'admin-1', action: 'ORDER_ADMIN_CANCELLED' }) }));
+  });
   it('configures login and registration throttles to five requests per minute', () => {
     const limitKey = 'THROTTLER:LIMITdefault';
     const ttlKey = 'THROTTLER:TTLdefault';

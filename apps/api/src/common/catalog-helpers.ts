@@ -46,10 +46,13 @@ export const ADMIN_PERMISSIONS: Record<AdminRole, readonly string[]> = {
   SUPPLIER_MANAGER: ['supplier:read', 'supplier:write', 'supplier:cost:read', 'supplier:cost:write', 'supplier:stock:read', 'supplier:stock:write'],
   INVENTORY_VIEWER: ['inventory:read', 'supplier:stock:read'],
   INVENTORY_MANAGER: ['inventory:read', 'inventory:write', 'supplier:stock:read', 'supplier:stock:write', 'inventory:alerts:manage'],
-  STORE_ADMIN: ['catalog:read', 'catalog:write', 'catalog:price', 'catalog:submit', 'catalog:publish', 'catalog:archive', 'catalog:manage-taxonomy', 'catalog:audit', 'supplier:read', 'supplier:write', 'supplier:cost:read', 'supplier:cost:write', 'supplier:stock:read', 'supplier:stock:write', 'inventory:read', 'inventory:write', 'inventory:alerts:manage'],
+  STORE_ADMIN: ['orders:read', 'orders:manage', 'customers:read', 'catalog:read', 'catalog:write', 'catalog:price', 'catalog:submit', 'catalog:publish', 'catalog:archive', 'catalog:manage-taxonomy', 'catalog:audit', 'supplier:read', 'supplier:write', 'supplier:cost:read', 'supplier:cost:write', 'supplier:stock:read', 'supplier:stock:write', 'inventory:read', 'inventory:write', 'inventory:alerts:manage', 'payments:read', 'refunds:read', 'refunds:manage', 'shipping:read', 'shipping:manage', 'after-sales:read', 'after-sales:manage'],
   ORDER_MANAGER: ['orders:read', 'orders:manage', 'customers:read', 'shipping:read', 'shipping:manage'],
   SUPPORT_AGENT: ['orders:read', 'customers:read', 'after-sales:read', 'after-sales:manage'],
-  FINANCE_MANAGER: ['orders:read', 'payments:read', 'refunds:read', 'refunds:manage'],
+  FINANCE_MANAGER: ['payments:read', 'refunds:read', 'refunds:manage'],
+  OWNER: ['admin:owner', 'orders:read', 'orders:manage', 'customers:read', 'catalog:read', 'catalog:write', 'catalog:price', 'catalog:submit', 'catalog:publish', 'catalog:archive', 'catalog:manage-taxonomy', 'catalog:audit', 'supplier:read', 'supplier:write', 'supplier:cost:read', 'supplier:cost:write', 'supplier:stock:read', 'supplier:stock:write', 'inventory:read', 'inventory:write', 'inventory:alerts:manage', 'payments:read', 'refunds:read', 'refunds:manage', 'shipping:read', 'shipping:manage', 'after-sales:read', 'after-sales:manage'],
+  ADMIN: ['orders:read', 'orders:manage', 'customers:read', 'catalog:read', 'catalog:write', 'supplier:read', 'supplier:write', 'inventory:read', 'inventory:write', 'payments:read', 'shipping:read', 'after-sales:read'],
+  PRODUCT_MANAGER: ['catalog:read', 'catalog:write', 'catalog:price', 'catalog:submit', 'catalog:publish', 'catalog:archive', 'catalog:manage-taxonomy'],
 };
 
 export const slugOrNotFound = (slug: string | undefined, value: unknown): void => {

@@ -174,6 +174,23 @@ export class CustomerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async adminCancelOrder(adminId: string, orderId: string, reason: string) {
+    if (!reason?.trim() || reason.trim().length > 240) throw new BadRequestException('دلیل لغو باید بین ۱ تا ۲۴۰ نویسه باشد.');
+    const result = await this.serializable(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ id: string; status: CustomerOrderStatus; reservationExpiresAt: Date; reservationReleasedAt: Date | null }>>`
+        SELECT "id", "status", "reservationExpiresAt", "reservationReleasedAt" FROM "CustomerOrder" WHERE "id" = ${orderId}::uuid FOR UPDATE
+      `;
+      if (!rows.length) return null;
+      const order = rows[0];
+      if (order.status !== CustomerOrderStatus.PENDING || order.reservationReleasedAt) throw new ConflictException('فقط سفارش در انتظار پرداخت با رزرو فعال قابل لغو مدیریتی است.');
+      const cancelled = await this.releaseLockedOrder(tx, orderId, 'ADMIN_CANCELLED', reason.trim(), null, new Date());
+      await tx.auditEvent.create({ data: { actorId: adminId, action: 'ORDER_ADMIN_CANCELLED', targetType: 'CustomerOrder', targetId: orderId, reason: reason.trim(), beforeData: { status: 'PENDING', reservationReleasedAt: null }, afterData: { status: 'CANCELLED', reservationReleasedAt: new Date().toISOString() } } });
+      return cancelled;
+    });
+    if (!result) throw new NotFoundException('سفارش پیدا نشد.');
+    return this.orderView(result);
+  }
+
   async cancelOrder(customerId: string, orderId: string) {
     const result = await this.serializable(async (tx) => {
       const rows = await tx.$queryRaw<Array<{ id: string; status: CustomerOrderStatus; reservationExpiresAt: Date; reservationReleasedAt: Date | null }>>`

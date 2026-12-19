@@ -9,8 +9,9 @@ import { RequestWithAdmin } from '../common/request-with-admin';
 import { CreateDiscrepancyDto, InventoryMovementDto, ResolveDiscrepancyDto, UpdateAlertRuleDto, UpdateInventoryPolicyDto } from './inventory.dto';
 import { InventoryService } from './inventory.service';
 
-const viewerRoles = [AdminRole.INVENTORY_VIEWER, AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
-const managerRoles = [AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
+const viewerRoles = [AdminRole.OWNER, AdminRole.ADMIN, AdminRole.INVENTORY_VIEWER, AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
+const managerRoles = [AdminRole.OWNER, AdminRole.ADMIN, AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
+const alertManagerRoles = [AdminRole.OWNER, AdminRole.INVENTORY_MANAGER, AdminRole.STORE_ADMIN] as const;
 function numberQuery(value: unknown, field: string, fallback: number, max: number): number {
   if (value === undefined || value === '') return fallback;
   if (typeof value !== 'string' || !/^\d{1,5}$/.test(value)) throw new BadRequestException(`${field} must be a whole number.`);
@@ -59,7 +60,7 @@ export class InventoryController {
   alertRules() { return this.inventory.listAlertRules(); }
 
   @Patch('alert-rules/:key')
-  @RequireRoles(...managerRoles)
+  @RequireRoles(...alertManagerRoles)
   @ApiOperation({ summary: 'Update an administrative alert threshold and enabled state' })
   updateAlertRule(@Param('key') key: string, @Body() dto: UpdateAlertRuleDto, @Req() request: RequestWithAdmin) {
     if (!/^[A-Z_]{3,80}$/.test(key)) throw new BadRequestException('Alert rule key is invalid.');

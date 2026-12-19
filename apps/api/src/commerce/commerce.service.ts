@@ -176,7 +176,11 @@ export class CommerceService {
     return this.prisma.afterSalesCase.findMany({ where: { customerId }, include: { activities: { where: { internal: false }, orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'desc' } });
   }
 
-  async adminCases() { return this.wire(await this.prisma.afterSalesCase.findMany({ include: { order: true, customer: { select: { id: true, email: true } }, activities: { orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'asc' } })); }
+  async adminCases(filters: { q?: string; status?: AfterSalesStatus; type?: AfterSalesType; page: number; pageSize: number } = { page: 1, pageSize: 25 }) {
+    const where: Prisma.AfterSalesCaseWhereInput = { ...(filters.status ? { status: filters.status } : {}), ...(filters.type ? { type: filters.type } : {}), ...(filters.q ? { OR: [{ reason: { contains: filters.q, mode: 'insensitive' } }, { description: { contains: filters.q, mode: 'insensitive' } }, { order: { orderNumber: { contains: filters.q, mode: 'insensitive' } } }, { customer: { email: { contains: filters.q, mode: 'insensitive' } } }, { customer: { fullName: { contains: filters.q, mode: 'insensitive' } } }] } : {}) };
+    const [items, total] = await Promise.all([this.prisma.afterSalesCase.findMany({ where, select: { id: true, type: true, status: true, reason: true, description: true, createdAt: true, updatedAt: true, order: { select: { orderNumber: true } }, customer: { select: { email: true, fullName: true } }, activities: { select: { id: true, fromStatus: true, toStatus: true, message: true, internal: true, actorType: true, createdAt: true }, orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'asc' }, skip: (filters.page - 1) * filters.pageSize, take: filters.pageSize }), this.prisma.afterSalesCase.count({ where })]);
+    return { items: this.wire(items), pagination: { page: filters.page, pageSize: filters.pageSize, total, totalPages: Math.ceil(total / filters.pageSize) } };
+  }
 
   async updateCase(adminId: string, caseId: string, status?: AfterSalesStatus, message?: string, internal = false) {
     return this.prisma.$transaction(async (tx) => {
@@ -213,8 +217,16 @@ export class CommerceService {
     });
     return this.wire(result);
   }
-  async shipments() { return this.wire(await this.prisma.shipment.findMany({ include: { order: { select: { orderNumber: true, customerId: true } }, shippingMethod: true, events: { orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'desc' } })); }
-  async payments() { return this.wire(await this.prisma.payment.findMany({ include: { order: { select: { orderNumber: true } }, events: { orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'desc' } })); }
+  async readyToShip() {
+    return this.wire(await this.prisma.customerOrder.findMany({ where: { status: 'CONFIRMED', shipments: { none: {} } }, select: { id: true, orderNumber: true, createdAt: true, totalRial: true, currencyCode: true, customer: { select: { fullName: true } } }, orderBy: { createdAt: 'asc' }, take: 100 }));
+  }
+
+  async shipments(filters: { q?: string; status?: ShippingStatus; page: number; pageSize: number } = { page: 1, pageSize: 25 }) {
+    const where: Prisma.ShipmentWhereInput = { ...(filters.status ? { status: filters.status } : {}), ...(filters.q ? { OR: [{ trackingCode: { contains: filters.q, mode: 'insensitive' } }, { order: { orderNumber: { contains: filters.q, mode: 'insensitive' } } }] } : {}) };
+    const [items, total] = await Promise.all([this.prisma.shipment.findMany({ where, select: { id: true, orderId: true, status: true, carrierLabel: true, feeMinor: true, currencyCode: true, trackingCode: true, createdAt: true, shippedAt: true, deliveredAt: true, order: { select: { orderNumber: true } }, shippingMethod: { select: { name: true, code: true } }, events: { select: { id: true, fromStatus: true, toStatus: true, note: true, createdAt: true }, orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'desc' }, skip: (filters.page - 1) * filters.pageSize, take: filters.pageSize }), this.prisma.shipment.count({ where })]);
+    return { items: this.wire(items), pagination: { page: filters.page, pageSize: filters.pageSize, total, totalPages: Math.ceil(total / filters.pageSize) } };
+  }
+  async payments() { return this.wire(await this.prisma.payment.findMany({ select: { id: true, status: true, amountMinor: true, refundedMinor: true, currencyCode: true, provider: true, failureCode: true, createdAt: true, confirmedAt: true, failedAt: true, order: { select: { orderNumber: true } }, events: { select: { id: true, eventType: true, fromStatus: true, toStatus: true, amountMinor: true, errorCode: true, createdAt: true }, orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'desc' } })); }
 
   private wire(value: unknown): any {
     if (typeof value === 'bigint') return value.toString();

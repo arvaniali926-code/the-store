@@ -234,7 +234,7 @@ export function AdminInventoryPanel() {
   if (!canRead) return <div className="shell page-shell"><div className="admin-state admin-error" role="alert">این نقش اجازهٔ مشاهدهٔ موجودی را ندارد.<Link href="/admin">بازگشت به مدیریت</Link></div></div>;
 
   return <div className="shell page-shell admin-domain-page">
-    <nav className="admin-domain-nav" aria-label="بخش‌های مدیریت"><Link href="/admin/catalog">کاتالوگ</Link><Link href="/admin/suppliers">تأمین‌کنندگان</Link><Link href="/admin/inventory" aria-current="page">موجودی</Link><Link href="/admin/commerce">پرداخت و ارسال</Link></nav>
+    <nav className="admin-domain-nav" aria-label="بخش‌های مدیریت"><Link href="/admin">نمای کلی</Link><Link href="/admin/operations/orders">سفارش‌ها</Link><Link href="/admin/operations/customers">مشتریان</Link><Link href="/admin/catalog">کاتالوگ</Link><Link href="/admin/suppliers">تأمین‌کنندگان</Link><Link href="/admin/inventory" aria-current="page">موجودی</Link><Link href="/admin/commerce">پرداخت و ارسال</Link></nav>
     <header className="page-heading admin-domain-heading"><div><span className="eyebrow">موجودی فروشگاه · ledger و کنترل تازگی</span><h1>موجودی و مغایرت</h1><p>موجودی فیزیکی، رزرو، قرنطینه، آسیب‌دیده و گزارش تأمین‌کننده جدا نگهداری می‌شوند؛ اعداد ثبت‌نشده نامعلوم‌اند.</p></div><span className="sample-count">بدون دادهٔ ساختگی موجودی</span></header>
     {error ? <div className="admin-alert admin-alert-error" role="alert">{error}</div> : null}
     {notice ? <div className="admin-alert admin-alert-success" role="status">{notice}</div> : null}

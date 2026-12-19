@@ -200,7 +200,7 @@ export function AdminCatalogPanel() {
 
   return <div className="shell page-shell admin-page">
     <div className="admin-topline"><div><span className="eyebrow">پنل مدیر · کاتالوگ</span><h1>مدیریت محصولات</h1><p>این محیط محلی از داده و حساب ساختگی استفاده می‌کند.</p></div><div className="admin-user-box"><span className="admin-user-dot" /><span><b>{user.email}</b><small>{user.role}{user.isDemo ? ' · حساب نمونه' : ''}</small></span><button className="button button-outline button-small" onClick={logout} disabled={busyKey === 'logout'}>خروج</button></div></div>
-    <nav className="admin-domain-nav" aria-label="بخش‌های مدیریت"><Link href="/admin/catalog" aria-current="page">کاتالوگ</Link><Link href="/admin/suppliers">تأمین‌کنندگان</Link><Link href="/admin/inventory">موجودی</Link><Link href="/admin/commerce">پرداخت و ارسال</Link></nav>
+    <nav className="admin-domain-nav" aria-label="بخش‌های مدیریت"><Link href="/admin">نمای کلی</Link><Link href="/admin/operations/orders">سفارش‌ها</Link><Link href="/admin/operations/customers">مشتریان</Link><Link href="/admin/catalog" aria-current="page">کاتالوگ</Link><Link href="/admin/suppliers">تأمین‌کنندگان</Link><Link href="/admin/inventory">موجودی</Link><Link href="/admin/commerce">پرداخت و ارسال</Link></nav>
     <div className="admin-banner"><strong>مرز داده</strong><p>قیمت ثبت‌شده، موجودی نیست. هیچ سفارش، سبد، هزینهٔ خرید یا دادهٔ تأمین‌کننده در این پنل وجود ندارد.</p></div>
     {notice ? <p className="form-success" role="status">{notice}</p> : null}
     {error ? <p className="form-error" role="alert">{error}</p> : null}

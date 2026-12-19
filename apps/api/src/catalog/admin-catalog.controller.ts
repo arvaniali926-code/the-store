@@ -80,7 +80,7 @@ export class AdminCatalogController {
   constructor(private readonly catalog: CatalogService, private readonly media: MediaService) {}
 
   @Get('products')
-  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'List administrative catalog records, including drafts and review states' })
   @ApiQuery({ name: 'status', required: false, enum: CatalogPublicationStatus })
   @ApiQuery({ name: 'q', required: false })
@@ -98,7 +98,7 @@ export class AdminCatalogController {
   }
 
   @Get('products/:id')
-  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Read one administrative catalog record' })
   async getProduct(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
@@ -106,7 +106,7 @@ export class AdminCatalogController {
   }
 
   @Post('products')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Create a product family and one or more independent variants' })
   async createProduct(@Body() dto: CreateProductDto, @Req() request: RequestWithAdmin) {
     assertCanSetPrice(request, dto.variants.some((variant) => variant.priceToman !== undefined));
@@ -114,35 +114,35 @@ export class AdminCatalogController {
   }
 
   @Patch('products/:id')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Update product content; changes to a published item return it to draft' })
   async updateProduct(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: UpdateProductDto, @Req() request: RequestWithAdmin) {
     return this.catalog.updateProduct(id, dto, request.admin!.userId);
   }
 
   @Post('products/:id/submit-for-review')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Validate a draft and send it to the review queue' })
   async submitForReview(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: ChangeStateDto, @Req() request: RequestWithAdmin) {
     return this.catalog.submitForReview(id, request.admin!.userId, requiredReason(dto));
   }
 
   @Post('products/:id/publish')
-  @RequireRoles(AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Publish a validated product that is in review' })
   async publishProduct(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: ChangeStateDto, @Req() request: RequestWithAdmin) {
     return this.catalog.publishProduct(id, request.admin!.userId, requiredReason(dto));
   }
 
   @Post('products/:id/archive')
-  @RequireRoles(AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Remove a product from public catalog by archiving it' })
   async archiveProduct(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: ChangeStateDto, @Req() request: RequestWithAdmin) {
     return this.catalog.archiveProduct(id, request.admin!.userId, requiredReason(dto));
   }
 
   @Post('products/:id/variants')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Add a separately identified variant to a product family' })
   async addVariant(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: CreateVariantDto, @Req() request: RequestWithAdmin) {
     assertCanSetPrice(request, dto.priceToman !== undefined);
@@ -150,7 +150,7 @@ export class AdminCatalogController {
   }
 
   @Put('products/:productId/variants/:variantId/specifications')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Replace typed variant specifications and return published content to draft' })
   async updateVariantSpecifications(
     @Param('productId', new ParseUUIDPipe({ version: '4' })) productId: string,
@@ -162,7 +162,7 @@ export class AdminCatalogController {
   }
 
   @Post('products/:productId/variants/:variantId/price')
-  @RequireRoles(AdminRole.CATALOG_PRICE_MANAGER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_PRICE_MANAGER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Append an exact Rial price version from a whole Toman input' })
   async changePrice(
     @Param('productId', new ParseUUIDPipe({ version: '4' })) productId: string,
@@ -174,7 +174,7 @@ export class AdminCatalogController {
   }
 
   @Post('products/:productId/media')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @UseInterceptors(FileInterceptor('file', {
     storage: memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024, files: 1 },
@@ -198,7 +198,7 @@ export class AdminCatalogController {
   }
 
   @Delete('products/:productId/media/:mediaId')
-  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_EDITOR, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Delete a catalog media asset; an item with no images returns to draft' })
   async deleteMedia(
     @Param('productId', new ParseUUIDPipe({ version: '4' })) productId: string,
@@ -209,7 +209,7 @@ export class AdminCatalogController {
   }
 
   @Get('media/:id')
-  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   @ApiOperation({ summary: 'Read a catalog image for authenticated administrator preview' })
   async adminMedia(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Res() response: Response) {
     const file = await this.media.streamAdmin(id);
@@ -222,67 +222,67 @@ export class AdminCatalogController {
   }
 
   @Get('brands')
-  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   async adminBrands() {
     return this.catalog.listAdminBrands();
   }
 
   @Post('brands')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async createBrand(@Body() dto: CreateBrandDto, @Req() request: RequestWithAdmin) {
     return this.catalog.createBrand(dto, request.admin!.userId);
   }
 
   @Patch('brands/:id')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async updateBrand(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: UpdateBrandDto, @Req() request: RequestWithAdmin) {
     return this.catalog.updateBrand(id, dto, request.admin!.userId);
   }
 
   @Get('categories')
-  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   async adminCategories() {
     return this.catalog.listAdminCategories();
   }
 
   @Post('categories')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async createCategory(@Body() dto: CreateCategoryDto, @Req() request: RequestWithAdmin) {
     return this.catalog.createCategory(dto, request.admin!.userId);
   }
 
   @Patch('categories/:id')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async updateCategory(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: UpdateCategoryDto, @Req() request: RequestWithAdmin) {
     return this.catalog.updateCategory(id, dto, request.admin!.userId);
   }
 
   @Put('categories/:id/specifications')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async setCategorySpecifications(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: SetCategorySpecificationsDto, @Req() request: RequestWithAdmin) {
     return this.catalog.setCategorySpecifications(id, dto, request.admin!.userId);
   }
 
   @Get('specifications')
-  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.CATALOG_VIEWER, AdminRole.CATALOG_EDITOR, AdminRole.CATALOG_PRICE_MANAGER, AdminRole.CATALOG_PUBLISHER, AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.PRODUCT_MANAGER)
   async adminSpecificationDefinitions() {
     return this.catalog.listAdminSpecificationDefinitions();
   }
 
   @Post('specifications')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async createSpecification(@Body() dto: CreateSpecificationDefinitionDto, @Req() request: RequestWithAdmin) {
     return this.catalog.createSpecificationDefinition(dto, request.admin!.userId);
   }
 
   @Patch('specifications/:id')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER, AdminRole.PRODUCT_MANAGER)
   async updateSpecification(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: UpdateSpecificationDefinitionDto, @Req() request: RequestWithAdmin) {
     return this.catalog.updateSpecificationDefinition(id, dto, request.admin!.userId);
   }
 
   @Get('audit')
-  @RequireRoles(AdminRole.STORE_ADMIN)
+  @RequireRoles(AdminRole.STORE_ADMIN, AdminRole.OWNER)
   @ApiOperation({ summary: 'Read append-only catalog audit events' })
   @ApiQuery({ name: 'targetType', required: false })
   @ApiQuery({ name: 'targetId', required: false })
