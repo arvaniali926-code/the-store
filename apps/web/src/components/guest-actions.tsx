@@ -34,7 +34,9 @@ export function CompareButton({ slug }: { slug: string }) {
 export function GuestHeaderActions() {
   const favorites = useSlugs(FAVORITES_KEY); const compare = useSlugs(COMPARE_KEY);
   return <div className="storefront-shortcuts" aria-label="ابزارهای انتخاب">
-    <Link href="/compare" aria-label={`⇄ مقایسه، ${compare.length} محصول`}>⇄ مقایسه <b>{compare.length}</b></Link>
-    <Link href="/wishlist" aria-label={`♡ علاقه‌مندی، ${favorites.length} محصول`}>♡ علاقه‌مندی <b>{favorites.length}</b></Link>
+    <Link href="/compare" aria-label={`مقایسه، ${compare.length} محصول`}><span aria-hidden="true">⇄</span><span className="shortcut-label">مقایسه</span><b>{compare.length}</b></Link>
+    <Link href="/wishlist" aria-label={`علاقه‌مندی، ${favorites.length} محصول`}><span aria-hidden="true">♡</span><span className="shortcut-label">ذخیره‌ها</span><b>{favorites.length}</b></Link>
+    <Link className="header-account-shortcut" href="/account/login"><span aria-hidden="true">⌂</span><span className="shortcut-label">حساب</span></Link>
+    <Link className="header-cart-shortcut" href="/cart"><span aria-hidden="true">▱</span><span className="shortcut-label">سبد</span></Link>
   </div>;
 }

@@ -7,8 +7,8 @@ export async function SiteHeader({ query = '' }: { query?: string }) {
   const categories = await getCategories();
   return <header className="site-header">
     <div className="header-main shell">
-      <Link className="brand-button" href="/" aria-label={`${STORE_NAME}، خانه` }>
-        <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 13V8h9M32 13V8h-9M8 27v5h9M32 27v5h-9" /><path d="M15 20h10M20 15v10" /><circle cx="20" cy="20" r="2.3" /></svg></span>
+      <Link className="brand-button" href="/" aria-label={`${STORE_NAME}، خانه`}>
+        <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M9 30V10h5l6 8 6-8h5v20M14 30V19m12 11V19" /><path d="M5 35h30" /></svg></span>
         <span className="brand-copy"><strong>{STORE_NAME}</strong><small>{STORE_TAGLINE}</small></span>
       </Link>
       <form className="header-search" action="/catalog" method="get" role="search">
@@ -21,15 +21,20 @@ export async function SiteHeader({ query = '' }: { query?: string }) {
     </div>
     <nav className="main-nav shell" aria-label="ناوبری اصلی">
       <div className="nav-links">
-        <Link href="/">خانه</Link>
-        <Link href="/catalog">همهٔ لپ‌تاپ‌ها</Link>
-        {categories.slice(0, 5).map((category) => <Link key={category.slug} href={`/categories/${encodeURIComponent(category.slug)}`}>{category.name}</Link>)}
+        <Link href="/catalog">مجموعهٔ لپ‌تاپ‌ها</Link>
+        {categories.slice(0, 3).map((category) => <Link key={category.slug} href={`/categories/${encodeURIComponent(category.slug)}`}>{category.name}</Link>)}
         <Link href="/compare">مقایسه</Link>
-        <Link href="/wishlist">علاقه‌مندی‌ها</Link>
-        <Link href="/cart">سبد خرید</Link>
-        <Link href="/account">حساب کاربری</Link>
+        <Link href="/assistant">راهنمای انتخاب</Link>
       </div>
-      <span className="nav-note"><i aria-hidden="true" />مقایسهٔ مشخصات · وضعیت شفاف</span>
+      <Link className="nav-account-link" href="/account/login">حساب کاربری <span aria-hidden="true">↗</span></Link>
     </nav>
+    <details className="mobile-menu shell">
+      <summary><span className="mobile-menu-icon" aria-hidden="true"><i /><i /><i /></span><span>منو و مجموعه‌ها</span><span className="mobile-menu-chevron" aria-hidden="true">⌄</span></summary>
+      <nav aria-label="ناوبری موبایل">
+        <Link href="/">خانه</Link><Link href="/catalog">همهٔ لپ‌تاپ‌ها</Link>
+        {categories.slice(0, 4).map((category) => <Link key={category.slug} href={`/categories/${encodeURIComponent(category.slug)}`}>{category.name}</Link>)}
+        <Link href="/compare">مقایسهٔ لپ‌تاپ‌ها</Link><Link href="/assistant">راهنمای محلی انتخاب</Link><Link href="/wishlist">علاقه‌مندی‌ها</Link><Link href="/cart">سبد خرید</Link><Link href="/account/login">ورود مشتری</Link><Link href="/admin/login">ورود مدیر</Link>
+      </nav>
+    </details>
   </header>;
 }
